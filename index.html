@@ -119,7 +119,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="crawl"><div class="lab">Updates</div><div class="track"><div class="run" id="run"></div></div></div>
  <div class="ctl" id="ctl">
   <button id="playPause">Pause</button><button id="skip">Skip</button><button id="like">♥ Like</button>
-  <button id="talkNow">Talk to me</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button>
+  <button id="talkNow">Talk to me</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button><button id="hideCtl">✕ Hide</button>
   <div class="moods" id="moods" role="group" aria-label="Mood dial"></div>
  </div>
 </div>
@@ -391,8 +391,13 @@ $('skip').onclick=()=>{if(mode==='clip')endClip();else if(mode==='bed'){nextAt=0
 $('like').onclick=()=>{if(!current){toast('Like works while a clip is playing');return}current.liked=!current.liked;save('fy.clips',clips);$('like').classList.toggle('liked',current.liked);toast(current.liked?'Saved to favorites':'Removed from favorites')};
 $('talkNow').onclick=()=>{const l=rand(FY);if(mode==='bed'&&!cardBusy)showCard('Future You says',l,'',12000,l);else say(l)};
 $('fsBtn').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})};
-let ctlT;const showCtl=()=>{document.body.classList.add('showCtl');clearTimeout(ctlT);ctlT=setTimeout(()=>document.body.classList.remove('showCtl'),4500)};
-['mousemove','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(started)showCtl()},{passive:true}));
+let ctlT;const hideCtl=()=>{clearTimeout(ctlT);document.body.classList.remove('showCtl')};
+const showCtl=()=>{document.body.classList.add('showCtl');clearTimeout(ctlT);ctlT=setTimeout(hideCtl,4000)};
+$('hideCtl').onclick=e=>{e.stopPropagation();hideCtl()};
+document.addEventListener('pointerdown',e=>{if(!started||e.target.closest('dialog'))return;if(e.target.closest('.ctl button'))return showCtl();
+ if(document.body.classList.contains('showCtl'))hideCtl();else showCtl()});
+document.addEventListener('mousemove',e=>{if(started&&e.pointerType!=='touch'&&!matchMedia('(hover:none)').matches)showCtl()});
+document.addEventListener('keydown',e=>{if(!started)return;if(e.key==='Escape')hideCtl();else showCtl()});
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
 async function keepAwake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
