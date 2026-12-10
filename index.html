@@ -216,9 +216,9 @@ const SEED=[
  {id:'MBRqu0YOH14',title:'Kurzgesagt: Optimistic Nihilism',moods:['learning','calm']},
  {id:'_OBlgSz8sSM',title:'Charlie bit my finger',moods:['funny']}
 ];
-const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=jfKfPfyJRdk',bedVol:45,brief:'',voice:'',rate:0.95,mood:'auto'};
+const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=jfKfPfyJRdk',bedVol:45,brief:'https://claude.ai/artifact/WDjEtxxgVL7jYDSKdfAcAr',voice:'',rate:0.95,mood:'auto'};
 let clips=load('fy.clips',null);if(!Array.isArray(clips)){clips=SEED.map((c,i)=>({...c,key:'s'+i,liked:false,plays:0}));save('fy.clips',clips)}
-let set={...DEFAULT_SET,...load('fy.settings',{})};
+let set={...DEFAULT_SET,...load('fy.settings',{})};if(!set.brief)set.brief=DEFAULT_SET.brief;
 let checkins=load('fy.checkins',{});
 
 /* Programming: by time of day */
