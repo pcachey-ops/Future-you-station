@@ -252,7 +252,9 @@ const fill=t=>{const d=new Date(),h=d.getHours();return t.replace('{day}',d.toLo
 const synth=window.speechSynthesis;let voices=[];
 function loadVoices(){if(!synth)return;voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
  $('sVoice').innerHTML=voices.map(v=>'<option value="'+esc(v.name)+'">'+esc(v.name+' ('+v.lang+')')+'</option>').join('')||'<option value="">Browser default</option>';
- if(!set.voice){const p=voices.find(v=>/(Guy|Davis|Andrew|Christopher|Daniel|Alex|Aaron|Male|Fred)/i.test(v.name));if(p)set.voice=p.name}
+ const MALE=/(Guy|Davis|Andrew|Christopher|Brian|Eric|Roger|Steffan|Aaron|Arthur|Evan|Nathan|Reed|Rocko|Tom|Daniel|Alex|Fred|Ralph|Gordon|Lee|Oliver|Rishi|Male)/i,FEMALE=/(Samantha|Karen|Moira|Tessa|Victoria|Allison|Ava|Susan|Zoe|Nicky|Kathy|Serena|Fiona|Martha|Catherine|Female|Aria|Jenny|Emma|Michelle|Libby|Sonia|Natasha|Zira|Hazel|Google US English|Google UK English Female)/i;
+ const cur=voices.find(v=>v.name===set.voice);
+ if(!cur||(FEMALE.test(cur.name)&&!set.voicePicked)){const p=voices.find(v=>MALE.test(v.name)&&/en[-_]US/i.test(v.lang))||voices.find(v=>MALE.test(v.name))||voices.find(v=>!FEMALE.test(v.name));if(p)set.voice=p.name}
  $('sVoice').value=set.voice}
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
 let mode='bed',paused=false;
@@ -261,7 +263,7 @@ function say(text){return new Promise(res=>{
  $('host').classList.add('on');duck(true);
  const done=()=>{$('host').classList.remove('on');if(mode!=='clip')duck(false);res()};
  if(!synth){setTimeout(done,3000);return}
- synth.cancel();const u=new SpeechSynthesisUtterance(text);const v=voices.find(x=>x.name===set.voice);if(v)u.voice=v;u.rate=+set.rate||1;u.pitch=.9;
+ synth.cancel();const u=new SpeechSynthesisUtterance(text);const v=voices.find(x=>x.name===set.voice);if(v)u.voice=v;u.rate=+set.rate||1;u.pitch=.85;
  let fin=false;const f=()=>{if(!fin){fin=true;done()}};u.onend=f;u.onerror=f;setTimeout(f,text.length*120+4000);synth.speak(u)})}
 
 /* Graphics */
@@ -376,7 +378,7 @@ $('addForm').onsubmit=e=>{e.preventDefault();const id=vid($('aUrl').value);if(!i
  clips.unshift({key:'c'+Date.now(),id,title:$('aTitle').value.trim()||'Clip '+id,moods:moods.length?moods:['hype'],liked:false,plays:0});save('fy.clips',clips);e.target.reset();renderClips();toast('Clip added')};
 $('saveSet').onclick=()=>{const nb=$('sBed').value.trim();if(vid(nb)&&nb!==set.bed){set.bed=nb;if(bed&&bed.loadVideoById)bed.loadVideoById(vid(nb))}
  const oldCity=set.city,oldFeeds=set.feeds;set.city=$('sCity').value.trim();set.feeds=$('sFeeds').value.trim();set.count=$('sCount').value.trim();
- set.brief=/^https:\/\//.test($('sBrief').value.trim())?$('sBrief').value.trim():'';set.voice=$('sVoice').value;set.rate=+$('sRate').value;set.bedVol=+$('sVol').value;duck(ducked);
+ set.brief=/^https:\/\//.test($('sBrief').value.trim())?$('sBrief').value.trim():'';set.voice=$('sVoice').value;set.voicePicked=true;set.rate=+$('sRate').value;set.bedVol=+$('sVol').value;duck(ducked);
  save('fy.settings',set);if(set.city!==oldCity)getWx().then(buildCrawl);if(set.feeds!==oldFeeds)getHeads().then(buildCrawl);buildCrawl();toast('Saved')};
 $('testVoice').onclick=()=>{set.voice=$('sVoice').value;set.rate=+$('sRate').value;say("It's me, the man you want to be. I'll see you on the other side.")};
 $('copyX').onclick=async()=>{try{await navigator.clipboard.writeText($('xfer').value);toast('Copied')}catch(e){$('xfer').select();toast('Select and copy the code')}};
