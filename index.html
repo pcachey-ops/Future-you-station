@@ -21,7 +21,7 @@
    PICTURE: the music video fills the whole screen; the graphics package rides on top.
    COLOUR and TYPE: black glass panels, white type, one accent that shifts with the daypart. Archivo + Inter.
    LAYOUT: full-bleed video; bug top-left, clock/weather top-right, lower third and crawl along the bottom; controls appear on touch. */
-:root{--acc:#ff7a3d;--acc2:#ffc29a;--glass:rgba(8,8,10,.72);--ink:#fff;--dim:#c9c3bd}
+:root{--cr:clamp(36px,4.6vh,52px);--cbot:calc(var(--cr)*2);--acc:#ff7a3d;--acc2:#ffc29a;--glass:rgba(8,8,10,.72);--ink:#fff;--dim:#c9c3bd}
 :root[data-seg=midday]{--acc:#2ec4b6;--acc2:#a6efe7}
 :root[data-seg=evening]{--acc:#ff5c7a;--acc2:#ffb8c5}
 :root[data-seg=night]{--acc:#7aa2ff;--acc2:#c8d6ff}
@@ -48,7 +48,7 @@ input,select,textarea{background:#0b0a09;border:1px solid #2b2825;border-radius:
 .corner{position:absolute;top:clamp(14px,3vh,32px);right:clamp(14px,3vw,40px);text-align:right;text-shadow:0 2px 12px rgba(0,0,0,.7)}
 .clock{font:700 clamp(26px,3.6vw,56px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wx{font:500 clamp(13px,1.3vw,18px) Inter,sans-serif;color:var(--dim);white-space:nowrap}
-.l3{position:absolute;left:clamp(14px,3vw,40px);bottom:calc(clamp(40px,5.2vh,56px) + clamp(14px,2.5vh,28px));display:flex;align-items:stretch;max-width:min(78vw,900px);transform:translateX(-120%);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.l3{position:absolute;left:clamp(14px,3vw,40px);bottom:calc(var(--cbot) + clamp(14px,2.5vh,28px));display:flex;align-items:stretch;max-width:min(78vw,900px);transform:translateX(-120%);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
 .l3.on{transform:none}
 .l3 .k{background:var(--acc);color:#120b06;font:900 clamp(13px,1.3vw,18px)/1 Archivo,sans-serif;padding:0 clamp(12px,1.4vw,20px);display:flex;align-items:center;white-space:nowrap;border-radius:10px 0 0 10px}
 .l3 .b{background:var(--glass);backdrop-filter:blur(10px);padding:clamp(8px,1.2vh,14px) clamp(14px,1.6vw,22px);border-radius:0 10px 10px 0}
@@ -65,19 +65,22 @@ input,select,textarea{background:#0b0a09;border:1px solid #2b2825;border-radius:
 .card.tap{pointer-events:auto;cursor:pointer}
 .card .tapHint{margin-top:14px;font-size:14px;color:var(--dim)}
 .card .by{margin-top:clamp(14px,3vh,28px);font:600 clamp(16px,1.8vw,26px) Inter,sans-serif;color:var(--acc2)}
-.host{position:absolute;right:clamp(14px,3vw,40px);bottom:calc(clamp(40px,5.2vh,56px) + clamp(14px,2.5vh,28px));display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .5s}
+.host{position:absolute;right:clamp(14px,3vw,40px);bottom:calc(var(--cbot) + clamp(14px,2.5vh,28px));display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .5s}
 .host.on{opacity:1}
 .orb{width:clamp(54px,6vw,84px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,var(--acc2),var(--acc));box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 30%,transparent);animation:talk .9s ease-in-out infinite}
 @keyframes talk{50%{box-shadow:0 0 0 16px color-mix(in srgb,var(--acc) 10%,transparent)}}
 .host .n{font:700 clamp(14px,1.3vw,18px) Archivo,sans-serif;background:var(--glass);padding:6px 12px;border-radius:8px}
-.crawl{position:absolute;left:0;right:0;bottom:0;height:clamp(40px,5.2vh,56px);display:flex;align-items:center;background:rgba(6,6,8,.88);border-top:2px solid var(--acc);overflow:hidden}
+.crawl{position:absolute;left:0;right:0;bottom:0;height:var(--cr);display:flex;align-items:center;background:rgba(6,6,8,.88);border-top:2px solid var(--acc);overflow:hidden}
+.crawl.me{bottom:var(--cr);background:rgba(14,12,10,.9);border-top:1px solid rgba(255,255,255,.18)}
+.crawl.me .lab{background:#fff;color:#120b06;min-width:0}
+.crawl.me .run{color:#fff}
 .crawl .lab{flex:none;height:100%;display:flex;align-items:center;padding:0 clamp(12px,1.4vw,20px);background:var(--acc);color:#120b06;font:900 clamp(13px,1.3vw,18px) Archivo,sans-serif;z-index:1}
 .crawl .track{flex:1;overflow:hidden;height:100%;position:relative}
 .crawl .run{position:absolute;top:50%;left:0;transform:translate(0,-50%);white-space:nowrap;font:500 clamp(15px,1.5vw,21px) Inter,sans-serif;will-change:transform}
 .crawl .track{cursor:pointer}
 .crawl .run span[data-h]{text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:5px}
 .crawl .run b{color:var(--acc2);font-weight:600;margin:0 .9em}
-.ctl{position:absolute;left:50%;bottom:calc(clamp(40px,5.2vh,56px) + 12px);transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(92vw,860px);padding:14px;border-radius:18px;background:rgba(8,8,10,.9);border:1px solid rgba(255,255,255,.12);opacity:0;transition:opacity .3s;pointer-events:none;z-index:5}
+.ctl{position:absolute;left:50%;bottom:calc(var(--cbot) + 12px);transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(92vw,860px);padding:14px;border-radius:18px;background:rgba(8,8,10,.9);border:1px solid rgba(255,255,255,.12);opacity:0;transition:opacity .3s;pointer-events:none;z-index:5}
 .menu{position:absolute;top:50%;right:clamp(10px,2vw,28px);transform:translateY(-50%);width:48px;height:48px;padding:0;border-radius:50%;font-size:20px;opacity:.55;z-index:6}
 .menu:hover,.showCtl .menu{opacity:1}
 .showCtl .ctl{opacity:1;pointer-events:auto}
@@ -140,7 +143,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <button id="menuBtn" class="menu" aria-label="Controls">☰</button><div class="corner"><div class="clock" id="clock">--:--</div><div class="wx" id="wx"></div></div>
  <div class="l3" id="l3"><div class="k" id="l3k">Now</div><div class="b"><div class="t" id="l3t"></div><div class="s" id="l3s"></div></div></div>
  <div class="host" id="host"><div class="n">Future You, on the line</div><div class="orb"></div></div>
- <div class="crawl"><div class="lab">Updates</div><div class="track"><div class="run" id="run"></div></div></div>
+ <div class="crawl me" id="meBar"><div class="lab">Your day</div><div class="track"><div class="run" id="meRun"></div></div></div>
+ <div class="crawl" id="newsBar"><div class="lab">News</div><div class="track"><div class="run" id="run"></div></div></div>
  <div class="ctl" id="ctl">
   <button id="hideCtl" class="acc">✕ Close</button><button id="playPause">Pause</button><button id="skip">Skip</button><button id="like">♥ Like</button>
   <button id="talkNow">Talk to me</button><button id="briefBtn">My briefing</button><button id="newsBtn">Headlines</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button>
@@ -406,17 +410,24 @@ function countdown(){const m=String(set.count||'').match(/^(.*?)\s*(\d{4}-\d{2}-
 
 /* Crawl */
 let heads=[],wx=null,crawlX=0,crawlW=0;
-function buildCrawl(wrap){
+function buildMe(wrap){
  const parts=[new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})];
- if(brief&&Array.isArray(brief.events))brief.events.filter(e=>!e.start||new Date(e.end||e.start)>new Date()).slice(0,4).forEach(e=>parts.push('On your calendar: '+e.when+' '+e.title));
+ if(brief&&brief.focus)parts.push('Focus: '+brief.focus);
  if(one())parts.push("Today's one thing: "+one());
+ upcoming().slice(0,6).forEach(e=>parts.push(e.when+': '+e.title+(e.where?' ('+e.where+')':'')));
+ if(brief){if(brief.mail&&brief.mail.length)brief.mail.slice(0,5).forEach(m=>parts.push('Inbox: '+m.from+', '+m.subject));else parts.push('Inbox: nothing needs you right now')}
+ else parts.push(bkey?'Briefing loading':'Briefing locked on this device');
  if(wx)parts.push(wx.now+'. '+wx.rest);
  const cd=countdown();if(cd)parts.push(cd);
+ $('meRun').innerHTML=parts.map(esc).join('<b>•</b>')+'<b>•</b>';meW=$('meRun').scrollWidth;if(wrap||!meStarted){meX=$('meRun').parentElement.clientWidth;meStarted=true}}
+let meX=0,meW=0,meStarted=false;
+function buildCrawl(wrap){buildMe(false);
+ const parts=[];
  heads.slice(0,10).forEach((h,i)=>parts.push({t:h.t,h:i}));
  QUOTES.slice().sort(()=>Math.random()-.5).slice(0,3).forEach(q=>parts.push('"'+q[0]+'" '+q[1]));
  parts.push(rand(FY)+' Future You');
  $('run').innerHTML=parts.map(p=>typeof p==='object'?'<span data-h="'+p.h+'">'+esc(p.t)+'</span>':esc(p)).join('<b>•</b>')+'<b>•</b>';crawlW=$('run').scrollWidth;if(wrap)crawlX=$('run').parentElement.clientWidth}
-let lastT=0;function crawlStep(t){const dt=lastT?Math.min(100,t-lastT):16;lastT=t;crawlX-=dt*.085;if(crawlX<-crawlW)buildCrawl(true);$('run').style.transform='translate('+crawlX.toFixed(1)+'px,-50%)';requestAnimationFrame(crawlStep)}
+let lastT=0;function crawlStep(t){const dt=lastT?Math.min(100,t-lastT):16;lastT=t;crawlX-=dt*.085;if(crawlX<-crawlW)buildCrawl(true);meX-=dt*.06;if(meX<-meW)buildMe(true);$('meRun').style.transform='translate('+meX.toFixed(1)+'px,-50%)';$('run').style.transform='translate('+crawlX.toFixed(1)+'px,-50%)';requestAnimationFrame(crawlStep)}
 
 /* Updates: headlines and weather */
 const plain=h=>{try{return (new DOMParser().parseFromString(String(h),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return ''}};
@@ -482,7 +493,8 @@ $('newsList').onclick=e=>{const st=e.target.closest('button[data-stop]');if(st){
 $('news').addEventListener('close',()=>{if(readingIdx!=null){stopVoice();readingIdx=null}});
 $('newsClose').onclick=()=>$('news').close();
 $('newsBtn').onclick=()=>{hideCtl();openNews(null)};
-document.querySelector('.crawl .track').onclick=e=>{const sp=e.target.closest('[data-h]');openNews(sp?+sp.dataset.h:null)};
+$('meBar').onclick=()=>{if(brief)openBrief();else toast(bkey?'Briefing is still loading':'Your briefing is locked on this device')};
+document.querySelector('#newsBar .track').onclick=e=>{const sp=e.target.closest('[data-h]');openNews(sp?+sp.dataset.h:null)};
 $('card').onclick=()=>{if(cardHead==='brief')openBrief();else if(cardHead!=null)openNews(cardHead)};
 
 /* Private briefing: the file in the repo is locked (AES-256). The key lives only on Peter's devices. */
