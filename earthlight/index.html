@@ -25,7 +25,7 @@ video.bg.on{opacity:1}
 #stars.on{opacity:1}
 .shade{position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%),
-  linear-gradient(to bottom,rgba(0,0,0,.45),transparent 18%,transparent 62%,rgba(0,0,0,.62))}
+  linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,.18) 20%,transparent 32%,transparent 58%,rgba(0,0,0,.7))}
 .ui{transition:opacity 1.2s ease}
 body.clean .ui{opacity:0}
 
@@ -36,11 +36,11 @@ body.clean .ui{opacity:0}
 .orb{width:46px;height:46px;border-radius:50%;flex:none;position:relative;
   background:radial-gradient(circle at 50% 120%,#2a6fc0 0 55%,#0c2140 70%);box-shadow:0 0 28px rgba(127,184,255,.35)}
 .orb:after{content:"";position:absolute;inset:-3px;border-radius:50%;border-top:3px solid var(--glow);transform:rotate(-20deg);filter:blur(.3px)}
-.live{display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}
+.live{text-shadow:0 1px 10px rgba(0,0,0,.8);display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}
 .live i{width:11px;height:11px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 12px #ff4d5e;animation:pulse 2.4s infinite}
 @keyframes pulse{50%{opacity:.35}}
 
-#clock{position:absolute;right:72px;top:62px;text-align:right;font-size:19px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;line-height:1.7}
+#clock{position:absolute;right:72px;top:62px;text-shadow:0 1px 12px rgba(0,0,0,.8);text-align:right;font-size:19px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;line-height:1.7}
 #clock b{color:var(--ink);font-weight:600;font-size:28px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 
 .card{position:absolute;background:var(--glass);border:1px solid var(--edge);border-radius:22px;
@@ -75,7 +75,7 @@ small.k{display:block;font-size:15px;letter-spacing:.3em;text-transform:uppercas
 #feature img{width:230px;height:230px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 50px rgba(127,184,255,.35)}
 #feature .src{margin-top:14px;font-size:16px;color:var(--faint)}
 
-#credit{position:absolute;left:72px;right:72px;bottom:34px;display:flex;justify-content:space-between;font-size:15px;color:rgba(238,243,255,.5);letter-spacing:.04em}
+#credit{text-shadow:0 1px 8px rgba(0,0,0,.9);position:absolute;left:72px;right:72px;bottom:34px;display:flex;justify-content:space-between;font-size:15px;color:rgba(238,243,255,.5);letter-spacing:.04em}
 
 /* start gate */
 #gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
@@ -266,7 +266,7 @@ function initAudio(){
 }
 
 /* a piece = one key, one progression, 6–10 minutes */
-const ADJ = ["Quiet","Slow","Silver","Long","Soft","Far","Low","Still","Pale","Blue","Gentle","Distant","Weightless","Midnight","Morning"];
+const ADJ = ["Quiet","Slow","Silver","Long","Soft","Far","Low","Still","Pale","Blue","Gentle","Distant","Weightless","Velvet","Amber"];
 const NOUN = ["Drift","Orbit","Pass","Horizon","Terminator","Aurora","Signal","Window","Night Side","Daylight","Glow","Current","Ground Track","Approach","Airglow","Limb"];
 const P = { key:null, prog:null, root:0, title:"", start:0, len:0, n:0, chordIdx:0, nextChord:0, nextBell:0, voices:[] };
 function pieceNumber(){ const d=new Date(); const doy=Math.floor((d - new Date(d.getFullYear(),0,0))/864e5); return String(doy*10 + (P.n%10)).padStart(4,"0"); }
@@ -306,7 +306,7 @@ function playChord(t, dur){
     const g = ctx.createGain(); g.gain.value = 0;
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     if (pan) { pan.pan.value = (i/(notes.length-1||1) - .5) * .9; g.connect(pan).connect(M.padF); } else g.connect(M.padF);
-    const lvl = .03 / Math.sqrt(notes.length) * (m > P.root+24 ? .8 : 1);
+    const lvl = .055 / Math.sqrt(notes.length) * (m > P.root+24 ? .8 : 1);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t+atk);
     g.gain.setValueAtTime(lvl, t+dur); g.gain.linearRampToValueAtTime(0, t+dur+rel);
     const oscs = [];
