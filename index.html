@@ -126,6 +126,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="vignette"></div>
  <div class="card" id="card"><div class="in"><div class="eyebrow" id="cEye">Quote of the hour</div><p class="big" id="cBig"></p><div class="by" id="cBy"></div><div class="tapHint hide" id="cHint">Tap to read the story</div></div></div>
  <div class="bug"><div class="logo">Future <span>You</span></div><div class="live"><i></i>LIVE</div></div>
+ <button id="musicTap" class="acc hide" style="position:absolute;left:50%;top:42%;transform:translateX(-50%);z-index:7;font-size:18px;min-height:56px;border-radius:999px">♪ Tap to start the music</button>
  <button id="menuBtn" class="menu" aria-label="Controls">☰</button><div class="corner"><div class="clock" id="clock">--:--</div><div class="wx" id="wx"></div></div>
  <div class="l3" id="l3"><div class="k" id="l3k">Now</div><div class="b"><div class="t" id="l3t"></div><div class="s" id="l3s"></div></div></div>
  <div class="host" id="host"><div class="n">Future You, on the line</div><div class="orb"></div></div>
@@ -218,17 +219,50 @@ const SEED=[
  {id:'MBRqu0YOH14',title:'Kurzgesagt: Optimistic Nihilism',moods:['learning','calm']},
  {id:'_OBlgSz8sSM',title:'Charlie bit my finger',moods:['funny']}
 ];
-const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=jfKfPfyJRdk',bedVol:45,voice:'',elVoice:'nPczCjzI2devNBz1zQrb',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml',count:''};
-let clips=load('fy.clips',null);if(!Array.isArray(clips)){clips=SEED.map((c,i)=>({...c,key:'s'+i,liked:false,plays:0}));save('fy.clips',clips)}
-let set={...DEFAULT_SET,...load('fy.settings',{})};delete set.brief;if(typeof set.feeds!=='string')set.feeds=DEFAULT_SET.feeds;
+/* Short motivational clips, added December 2026 */
+const SEED2=[
+ {id:"5f7E4DQG6kk",title:"Get up and grind",moods:["hype"]},
+ {id:"AyDok4z7O84",title:"Prove them wrong",moods:["hype"]},
+ {id:"8TRNiaYDchM",title:"Kevin Hart: keep going",moods:["hype", "funny"]},
+ {id:"MBghiGJ6Gso",title:"Motivation vs discipline vs obsession",moods:["hype"]},
+ {id:"7Qd8QENkIL8",title:"Obsession never stops",moods:["hype"]},
+ {id:"oKhoUx_J-KQ",title:"Who escapes first?",moods:["hype", "funny"]},
+ {id:"fHyQSQd6fQ4",title:"Mindset is everything",moods:["hype"]},
+ {id:"V0Scx6AbAx8",title:"Same time, different life",moods:["hype"]},
+ {id:"fLeJJPxua3E",title:"24 hours: one-minute motivation",moods:["hype"]},
+ {id:"xBqCZDzFmog",title:"Who did you guess to win?",moods:["hype"]},
+ {id:"fltY0lnS4pY",title:"Bro needs to restart his life",moods:["funny", "hype"]},
+ {id:"b91AyInGwbk",title:"Khabib on discipline",moods:["hype"]},
+ {id:"m5S3H1W9lnQ",title:"Goggins: it all comes down to this",moods:["hype"]},
+ {id:"r6zFZQm0hcc",title:"Dan Martell: 54 seconds",moods:["hype", "learning"]},
+ {id:"FQWQJdn7Ooc",title:"Nick Bare: you have to run",moods:["hype"]},
+ {id:"-Cnf2QRnkF4",title:"Tony Robbins on breaking habits",moods:["learning", "hype"]},
+ {id:"Ls6PMwvEC2k",title:"Why Goggins skips music",moods:["learning", "hype"]},
+ {id:"XlclCLHPTNw",title:"Goggins: Hell Week",moods:["hype"]},
+ {id:"Sb80s_SSSK4",title:"Les Brown: this will inspire you",moods:["hype"]},
+ {id:"8lsMLA6umDg",title:"Goggins: do not give up",moods:["hype"]},
+ {id:"zbL2NnUu684",title:"Les Brown: practice makes improvement",moods:["hype", "learning"]},
+ {id:"ssnwH2TE_Jg",title:"There are no hacks",moods:["hype"]},
+ {id:"e0hrNyq1uSc",title:"It is you against you",moods:["hype"]},
+ {id:"c05kCBbDHPw",title:"Navy SEAL: one second at a time",moods:["hype", "calm"]},
+ {id:"FHyDdiP0TPg",title:"Les Brown: when life knocks you down",moods:["hype"]},
+ {id:"IdTMDpizis8",title:"Jocko: GOOD",moods:["hype"]},
+ {id:"wnHW6o8WMas",title:"No excuses",moods:["hype"]},
+ {id:"ERClHCOF14c",title:"Lion mentality",moods:["hype"]}
+];
+const LOFI=['rFZHOHl-L8A','E2vONfzoyRI','JD-kMIpDfnY','7oHxpusmRfU'];
+const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=rFZHOHl-L8A',bedVol:45,voice:'',elVoice:'nPczCjzI2devNBz1zQrb',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml',count:''};
+let clips=load('fy.clips',null);if(!Array.isArray(clips)){clips=SEED.map((c,i)=>({...c,key:'s'+i,liked:false,plays:0}))}
+if(!load('fy.seed2',false)){const have=new Set(clips.map(c=>c.id));SEED2.forEach((c,i)=>{if(!have.has(c.id))clips.push({...c,key:'m'+i,liked:false,plays:0})});save('fy.seed2',true)}save('fy.clips',clips);
+let set={...DEFAULT_SET,...load('fy.settings',{})};if(/jfKfPfyJRdk/.test(set.bed)){set.bed=DEFAULT_SET.bed;save('fy.settings',set)} /* old Lofi Girl stream ended */delete set.brief;if(typeof set.feeds!=='string')set.feeds=DEFAULT_SET.feeds;
 let checkins=load('fy.checkins',{});
 
 /* Dayparts */
 const SEGS={
- morning:{name:'Morning Hype',moods:['hype','news','funny','learning'],gap:[4,6],voice:.8,card:[45,75]},
- midday:{name:'Focus Hours',moods:['learning','calm'],gap:[20,30],voice:.15,card:[90,150]},
- evening:{name:'Wind-Down',moods:['calm','funny','learning'],gap:[9,14],voice:.5,card:[60,100]},
- night:{name:'Late Night Lo-fi',moods:[],gap:[999,999],voice:0,card:[120,180]}
+ morning:{name:'Morning Hype',moods:['hype','news','funny','learning'],gap:[2,4],voice:.8,card:[45,75]},
+ midday:{name:'Focus Hours',moods:['learning','calm','hype'],gap:[8,12],voice:.15,card:[90,150]},
+ evening:{name:'Wind-Down',moods:['calm','funny','learning','hype'],gap:[4,7],voice:.5,card:[60,100]},
+ night:{name:'Late Night Lo-fi',moods:['hype','calm'],gap:[12,18],voice:0,card:[120,180]}
 };
 const segKey=()=>{const h=new Date().getHours();return h>=5&&h<11?'morning':h>=11&&h<17?'midday':h>=17&&h<22?'evening':'night'};
 const plan=()=>{const k=segKey(),s=SEGS[k];if(set.mood&&set.mood!=='auto')return{...s,k,moods:[set.mood],gap:[3,6],voice:.6};return{k,...s}};
@@ -327,7 +361,7 @@ async function showCard(eye,big,by,ms,speak,o={}){
  const t0=Date.now();if(speak)await say(speak);
  await sleep(Math.max(0,ms-(Date.now()-t0)));$('card').classList.remove('on','tap');cardHead=null;cardBusy=false;setTimeout(()=>{if(mode==='bed'&&!cardBusy)lower()},900)}
 function lower(k,t,s){const p=plan();$('l3k').textContent=k||p.name;$('l3t').textContent=t||'Music all day';$('l3s').textContent=s||nextLine();$('l3').classList.add('on')}
-function nextLine(){const p=plan();if(!p.moods.length)return 'Lo-fi until morning. Rest up.';const m=Math.max(1,Math.round((nextAt-Date.now())/60000));return 'Next clip in about '+m+' min'}
+function nextLine(){const p=plan();const m=Math.max(1,Math.round((nextAt-Date.now())/60000));return 'Next clip in about '+m+' min'}
 
 /* The roll between clips */
 let rollI=0;
@@ -373,15 +407,16 @@ async function getWx(){const w=await where();if(!w)return;try{
 
 /* Players */
 const vid=u=>{u=String(u||'').trim();if(/^[\w-]{11}$/.test(u))return u;const m=u.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);return m?m[1]:null};
-let bed=null,clip=null,history=[],ducked=false;
+let bed=null,clip=null,history=[],ducked=false,bedTry=0;
 function duck(on){ducked=on;if(bed&&bed.setVolume)bed.setVolume(on?Math.round(set.bedVol*.2):set.bedVol)}
 function initPlayers(){
- bed=new YT.Player('bed',{videoId:vid(set.bed)||'jfKfPfyJRdk',playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1,iv_load_policy:3,origin:location.origin},
-  events:{onReady:e=>{e.target.setVolume(set.bedVol);e.target.playVideo()},onStateChange:e=>{if(e.data===0)e.target.playVideo()}}});
+ bed=new YT.Player('bed',{videoId:vid(set.bed)||LOFI[0],playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,disablekb:1,iv_load_policy:3,origin:location.origin},
+  events:{onReady:e=>{e.target.setVolume(set.bedVol);if(started){e.target.unMute();e.target.playVideo()}},onStateChange:e=>{if(e.data===0)e.target.playVideo();if(e.data===1)$('musicTap').classList.add('hide')},
+   onError:()=>{const cur=vid(set.bed);const i=LOFI.indexOf(cur);bedTry++;if(bedTry<=LOFI.length){const n=LOFI[(i+bedTry)%LOFI.length];toast('That music stream is down, switching');bed.loadVideoById(n)}}}});
  clip=new YT.Player('clip',{playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin},
   events:{onStateChange:e=>{if(e.data===0&&mode==='clip')endClip()},onError:()=>{if(mode==='clip'){toast('That clip can\'t play here, skipping');endClip()}}}});
 }
-window.__ytInit=()=>{if(started)initPlayers()};
+window.__ytInit=()=>{if(!bed)initPlayers()};
 function pickClip(moods){let pool=clips.filter(c=>c.moods.some(m=>moods.includes(m)));if(!pool.length)return null;
  const fresh=pool.filter(c=>!history.slice(-4).includes(c.key));if(fresh.length)pool=fresh;
  const w=pool.map(c=>c.liked?3:1),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0]}
@@ -400,7 +435,7 @@ let lastSeg='',started=false,startedAt=0;
 function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const k=segKey();document.documentElement.dataset.seg=k;
  if(!started)return;
- if(k!==lastSeg){lastSeg=k;if(mode==='bed'&&!cardBusy){schedule();showCard(SEGS[k].name,'Now on Future You',SEGS[k].moods.length?'':'Lo-fi until morning',9000,k==='night'?'':fill(rand(OPEN)))}}
+ if(k!==lastSeg){lastSeg=k;if(mode==='bed'&&!cardBusy){schedule();showCard(SEGS[k].name,'Now on Future You',k==='night'?'Lo-fi all night, with a short clip now and then':'',9000,k==='night'?'':fill(rand(OPEN)))}}
  if(d.getMinutes()%20===0&&d.getSeconds()===5){getHeads().then(buildCrawl);getWx();getBrief().then(buildCrawl)}
  if(!paused&&brief&&brief.date===today()&&k!=='night'&&localStorage.getItem('fy.briefDay')!==today()&&mode==='bed'&&!cardBusy&&!briefPlaying&&Date.now()>startedAt+15000){playBrief();return}
  if(paused)return;
@@ -486,7 +521,7 @@ $('libBtn').onclick=()=>{renderLib();$('lib').showModal()};$('libClose').onclick
 
 /* Controls */
 $('playPause').onclick=()=>{paused=!paused;$('playPause').textContent=paused?'Play':'Pause';
- if(paused){bed&&bed.pauseVideo&&bed.pauseVideo();mode==='clip'&&clip.pauseVideo();synth&&synth.cancel()}else{bed&&bed.playVideo&&bed.playVideo();mode==='clip'&&clip.playVideo()}};
+ if(paused){bed&&bed.pauseVideo&&bed.pauseVideo();mode==='clip'&&clip.pauseVideo();synth&&synth.cancel()}else{startMusic();mode==='clip'&&clip.playVideo()}};
 $('skip').onclick=()=>{if(mode==='clip')endClip();else if(mode==='bed'){nextAt=0}};
 $('like').onclick=()=>{if(!current){toast('Like works while a clip is playing');return}current.liked=!current.liked;save('fy.clips',clips);$('like').classList.toggle('liked',current.liked);toast(current.liked?'Saved to favorites':'Removed from favorites')};
 $('talkNow').onclick=()=>{unlockAudio();hideCtl();if(paused){toast('Press Play first');return}
@@ -501,10 +536,12 @@ $('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!
 document.addEventListener('keydown',e=>{if(!started||e.target.closest('dialog'))return;if(e.key==='Escape')hideCtl()});
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
+function startMusic(){try{if(bed&&bed.playVideo){bed.unMute();bed.setVolume(ducked?Math.round(set.bedVol*.2):set.bedVol);bed.playVideo()}}catch(e){}}
+$('musicTap').onclick=()=>{unlockAudio();startMusic();$('musicTap').classList.add('hide')};
 async function keepAwake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&started)keepAwake()});
 
-$('tuneIn').onclick=()=>{unlockAudio();started=true;startedAt=Date.now();$('start').classList.add('hide');keepAwake();if(YT_READY)initPlayers();
+$('tuneIn').onclick=()=>{unlockAudio();started=true;startedAt=Date.now();$('start').classList.add('hide');keepAwake();if(YT_READY&&!bed)initPlayers();startMusic();setTimeout(()=>{if(!bed||!bed.getPlayerState||bed.getPlayerState()!==1)$('musicTap').classList.remove('hide')},6000);
  const k=segKey();lastSeg=k;schedule();nextAt=Date.now()+between(70,110)*1000;nextCard=Date.now()+16000;
  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
  setTimeout(()=>showCard(SEGS[k].name,"You're watching Future You",new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),10000,k==='night'?'':fill(rand(OPEN))),1500)};
