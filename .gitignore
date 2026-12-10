@@ -1,2 +1,4 @@
 briefing.json
 *.key
+# Local secrets written by `elevenlabs onboard`
+/.env
