@@ -89,6 +89,7 @@ input,select,textarea{background:#0b0a09;border:1px solid #2b2825;border-radius:
 .ctl .moods button[aria-pressed=true]{background:var(--acc);color:#120b06;border-color:var(--acc)}
 .acc{background:var(--acc)!important;color:#120b06;border-color:var(--acc)!important;font-weight:600}
 .liked{color:var(--acc)}
+.vote{display:none;font-size:22px;opacity:.9}.clipOn .vote{display:block}#loveBtn.liked{background:rgba(224,24,45,.85);color:#fff}
 .start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a1d14,#050505 70%);text-align:center;padding:24px}
 .start h1{font:900 clamp(44px,8vw,110px)/1 Archivo,sans-serif;margin:0 0 12px;letter-spacing:-.03em}
 .start h1 span{color:var(--acc)}
@@ -141,6 +142,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <button id="musicTap" class="acc hide" style="position:absolute;left:50%;top:42%;transform:translateX(-50%);z-index:7;font-size:18px;min-height:56px;border-radius:999px">♪ Tap to start the music</button>
  <div id="tapHint" class="hide" style="position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:7;background:var(--acc);color:#120b06;padding:10px 18px;border-radius:999px;font-weight:600;text-align:center;max-width:90vw">Your phone wants one tap on the video to play music. Tap the picture.</div>
  <button id="hypeBtn" class="menu" aria-label="Motivate me now" style="top:calc(50% + 58px)">⚡</button>
+ <button id="nopeBtn" class="menu vote" aria-label="Not for me. Skip and show less like this" style="top:calc(50% + 116px)">👎</button>
+ <button id="loveBtn" class="menu vote" aria-label="Love it. Show more like this" style="top:calc(50% + 174px)">❤</button>
  <button id="vBadge" class="hide" style="position:absolute;left:50%;top:clamp(110px,15vh,150px);transform:translateX(-50%);z-index:6;font-size:13px;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(224,24,45,.85);border-color:transparent"></button>
  <button id="menuBtn" class="menu" aria-label="Controls">☰</button><div class="corner"><div class="clock" id="clock">--:--</div><div class="wx" id="wx"></div></div>
  <div class="l3" id="l3"><div class="k" id="l3k">Now</div><div class="b"><div class="t" id="l3t"></div><div class="s" id="l3s"></div></div></div>
@@ -388,7 +391,7 @@ const fill=t=>{const d=new Date(),h=d.getHours();return t.replace('{day}',d.toLo
 const EL_VOICES=[['nPczCjzI2devNBz1zQrb','Brian: deep, warm, American'],['pNInz6obpgDQGcFmaJgB','Adam: firm, confident, American'],['TX3LPaxmHKxFdv7VOQHJ','Liam: young, energetic, American'],['IKne3meq5aSn9XLyUdCD','Charlie: hyped, Australian']];
 let elKey=localStorage.getItem('fy.elkey')||'',elDown=0,elNote='',lastVoiceErr='',usingPhone=!elKey;
 function voiceBadge(){const b=$('vBadge');if(!b)return;if(elKey&&!usingPhone){b.classList.add('hide');return}
- b.textContent=elKey?'Robot voice: ElevenLabs failed. Tap for details':'Robot voice: tap to add your ElevenLabs key';b.classList.remove('hide')}
+ b.textContent=elKey?(elNote?'Robot voice: '+elNote+' Tap to fix':'Robot voice: ElevenLabs failed. Tap for details'):'Robot voice: tap to add your ElevenLabs key';b.classList.remove('hide')}
 const synth=window.speechSynthesis;let voices=[];
 const MALE=/(Guy|Davis|Andrew|Christopher|Brian|Eric|Roger|Steffan|Aaron|Arthur|Evan|Nathan|Reed|Rocko|Tom|Daniel|Alex|Fred|Ralph|Gordon|Lee|Oliver|Rishi|Jacques|Male|Man)/i,FEMALE=/(Samantha|Karen|Moira|Tessa|Victoria|Allison|Ava|Susan|Zoe|Nicky|Kathy|Serena|Fiona|Martha|Catherine|Female|Aria|Jenny|Emma|Michelle|Libby|Sonia|Natasha|Zira|Hazel|Google US English|Google UK English Female|Woman)/i;
 const ROBOT=/(Fred|Ralph|Albert|Junior|Zarvox|Trinoids|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Whisper|Organ|Hysterical|Jester|Superstar|Bad News|Good News|Deranged|Pipe|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Novelty|eSpeak)/i;
@@ -432,8 +435,11 @@ async function say(text){if(paused||!text)return;
  speaking=true;$('host').classList.add('on');duck(true);voiceBadge();
  try{
   let done=false;
-  if(elKey&&Date.now()>elDown){try{await playBlob(await elClip(text));done=true;elNote=''}catch(e){
-   const m=String(e.message||e);lastVoiceErr=m;elNote=m==='play'?'The phone blocked the voice audio.':/401|invalid|api_key/i.test(m)?'ElevenLabs key was not accepted.':/quota|credits|limit/i.test(m)?'ElevenLabs credits are used up for this month.':(e instanceof TypeError?'ElevenLabs was blocked by the browser.':'ElevenLabs said no ('+m.slice(0,120)+').');
+  if(elKey&&Date.now()>elDown){try{let blob;try{blob=await elClip(text)}catch(e1){const m1=String(e1.message||e1);
+    /* A voice this account can't use: try the other voices once and keep the one that works */
+    if(/voice|paid_plan|402|404|library/i.test(m1)&&!/401|quota|unusual|permission/i.test(m1)){let ok=false;for(const [v] of EL_VOICES){if(v===(set.elVoice||EL_VOICES[0][0]))continue;const keep=set.elVoice,hk=set.elHypeVoice;try{set.elVoice=v;set.elHypeVoice=v;blob=await elClip(text);ok=true;save('fy.settings',set);break}catch(e2){set.elVoice=keep;set.elHypeVoice=hk}}if(!ok)throw e1}else throw e1}
+   await playBlob(blob);done=true;elNote=''}catch(e){
+   const m=String(e.message||e);lastVoiceErr=m;elNote=m==='play'?'The phone blocked the voice audio.':/missing_permissions|permission/i.test(m)?'Your ElevenLabs key is missing the Text to Speech permission.':/unusual_activity|unusual/i.test(m)?'ElevenLabs blocked free use from this network (VPN or shared network).':/401|invalid|api_key/i.test(m)?'ElevenLabs key was not accepted.':/quota|credits|limit/i.test(m)?'ElevenLabs credits are used up for this month.':(e instanceof TypeError?'ElevenLabs was blocked by the browser.':'ElevenLabs said no ('+m.slice(0,120)+').');
    elDown=Date.now()+(/quota|credits|limit|401/.test(m)?6*3600e3:5*60e3);toast(elNote+' Using the backup voice.')}}
   if(!done){usingPhone=true;voiceBadge();await speakBrowser(text)}else{usingPhone=false;voiceBadge()}
  }finally{speaking=false;$('host').classList.remove('on');if(mode!=='clip')duck(false);if(!paused&&bed&&bed.getPlayerState&&bed.getPlayerState()!==1&&mode!=='clip')bed.playVideo()}}
@@ -494,10 +500,17 @@ let lastT=0;function crawlStep(t){const dt=lastT?Math.min(100,t-lastT):16;lastT=
 /* Updates: headlines and weather */
 const plain=h=>{try{return (new DOMParser().parseFromString(String(h),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return ''}};
 let feedClips=load('fy.feedClips',[]);
+/* Taste: what Peter loves or rejects, by channel and by title words */
+let taste=load('fy.taste',{blocked:{},src:{},words:{}});
+const STOP=new Set('this that with your from have what when will they them then than just about into over more most only like make video short shorts motivation motivational speech best ever official'.split(' '));
+const words=t=>[...new Set(String(t||'').toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(w=>w.length>3&&!STOP.has(w)))];
+const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+function learn(c,d){if(c.src)taste.src[c.src]=clampN((taste.src[c.src]||0)+d,-4,4);words(c.title).forEach(w=>taste.words[w]=clampN((taste.words[w]||0)+d,-3,3));save('fy.taste',taste)}
+function tasteW(c){let x=Math.pow(1.6,taste.src[c.src]||0);let ws=0;words(c.title).forEach(w=>ws+=taste.words[w]||0);return x*Math.pow(1.25,clampN(ws,-6,6))}
 async function getFeedClips(){const last=+localStorage.getItem('fy.feedAt')||0;if(Date.now()-last<6*3600e3&&feedClips.length)return;const out=[];
  for(const [cid,name,moods] of CHANNELS){try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://www.youtube.com/feeds/videos.xml?channel_id='+cid));const j=await r.json();
   (j.items||[]).slice(0,6).forEach(i=>{const id=vid(i.link||i.guid||'');if(id)out.push({key:'f'+id,id,title:String(i.title||name).slice(0,90),moods,src:name,feed:true,pub:i.pubDate||'',maxSec:240,plays:0,liked:false})})}catch(e){}}
- if(out.length){const old=new Map(feedClips.map(c=>[c.id,c]));feedClips=out.map(c=>old.has(c.id)?{...c,plays:old.get(c.id).plays||0,lastAt:old.get(c.id).lastAt}:c);save('fy.feedClips',feedClips);localStorage.setItem('fy.feedAt',Date.now())}}
+ if(out.length){const old=new Map(feedClips.map(c=>[c.id,c]));feedClips=out.map(c=>old.has(c.id)?{...c,plays:old.get(c.id).plays||0,lastAt:old.get(c.id).lastAt,liked:!!old.get(c.id).liked}:c);save('fy.feedClips',feedClips);localStorage.setItem('fy.feedAt',Date.now())}}
 async function getHeads(){const feeds=String(set.feeds||'').split(/\s+/).filter(u=>/^https:\/\//.test(u));const out=[];
  for(const f of feeds){try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));const j=await r.json();const src=(j.feed&&j.feed.title)||'News';(j.items||[]).slice(0,8).forEach(i=>i.title&&out.push({t:String(i.title).trim(),src:String(src),link:/^https?:\/\//.test(i.link||'')?String(i.link):'',desc:plain(i.description||i.content||'').slice(0,700),date:i.pubDate||''}))}catch(e){}}
  if(out.length)heads=out.sort(()=>Math.random()-.5)}
@@ -521,16 +534,16 @@ function initPlayers(){
   events:{onStateChange:e=>{if(e.data===0&&mode==='clip')endClip()},onError:()=>{if(mode==='clip'){toast('That clip can\'t play here, skipping');endClip()}}}});
 }
 window.__ytInit=()=>{if(!bed)initPlayers()};
-function pickClip(moods){let pool=[...clips,...feedClips].filter(c=>c.moods.some(m=>moods.includes(m)));if(!pool.length)return null;
+function pickClip(moods){let pool=[...clips,...feedClips].filter(c=>!taste.blocked[c.id]&&c.moods.some(m=>moods.includes(m)));if(!pool.length)return null;
  const fresh=pool.filter(c=>!history.slice(-6).includes(c.key));if(fresh.length)pool=fresh;
- const now=Date.now();const w=pool.map(c=>{let x=c.liked?3:1;if(c.feed&&c.pub&&now-new Date(c.pub.replace(' ','T')+'Z')<4*864e5)x*=2.5;if(!c.plays)x*=1.8;if(c.lastAt&&now-c.lastAt<20*3600e3)x*=.15;return x}),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0]}
+ const now=Date.now();const w=pool.map(c=>{let x=(c.liked?3:1)*tasteW(c);if(c.feed&&c.pub&&now-new Date(c.pub.replace(' ','T')+'Z')<4*864e5)x*=2.5;if(!c.plays)x*=1.8;if(c.lastAt&&now-c.lastAt<20*3600e3)x*=.15;return x}),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0]}
 async function nextClip(){if(paused||mode!=='bed'||cardBusy)return;const p=plan();const c=pickClip(p.moods);if(!c||!clip){schedule();return}
  mode='busy';$('l3').classList.remove('on');
  if(hypeMode())await say(rand(["Eyes up! Watch this and get fired up!","Lock in. This one's for you. Then go!","Listen to this. Then get to work!"]));
  else if(Math.random()<p.voice)await say(rand(["Here's one for you.","Watch this one.","Lock in for this.","Quick break. You'll like this."]));
  playClip(c)}
 let clipCap=null;function playClip(c){mode='clip';current=c;history.push(c.key);c.plays=(c.plays||0)+1;c.lastAt=Date.now();save('fy.clips',clips);save('fy.feedClips',feedClips);duck(true);clearTimeout(clipCap);if(c.maxSec)clipCap=setTimeout(()=>{if(current===c)endClip()},c.maxSec*1000);
- document.body.classList.add('clipOn');$('card').classList.remove('on');$('like').classList.toggle('liked',!!c.liked);clip.loadVideoById(c.id);
+ document.body.classList.add('clipOn');$('card').classList.remove('on');$('like').classList.toggle('liked',!!c.liked);$('loveBtn').classList.toggle('liked',!!c.liked);clip.loadVideoById(c.id);
  setTimeout(()=>{if(current===c){lower((c.moods[0]||'clip').replace(/^./,x=>x.toUpperCase()),c.title,(c.src?'From '+c.src:'Up now on Future You'));setTimeout(()=>{if(current===c)$('l3').classList.remove('on')},9000)}},1500)}
 function endClip(){clearTimeout(clipCap);if(clip&&clip.stopVideo)clip.stopVideo();document.body.classList.remove('clipOn');current=null;mode='bed';duck(false);$('like').classList.remove('liked');schedule();nextCard=Date.now()+4000;lower()}
 function schedule(){const p=plan();nextAt=Date.now()+between(p.gap[0],p.gap[1])*60000}
@@ -639,7 +652,9 @@ $('libBtn').onclick=()=>{renderLib();$('lib').showModal()};$('libClose').onclick
 $('playPause').onclick=()=>{paused=!paused;$('playPause').textContent=paused?'Play':'Pause';
  if(paused){bed&&bed.pauseVideo&&bed.pauseVideo();mode==='clip'&&clip.pauseVideo();synth&&synth.cancel()}else{startMusic();mode==='clip'&&clip.playVideo()}};
 $('skip').onclick=()=>{if(mode==='clip')endClip();else if(mode==='bed'){nextAt=0}};
-$('like').onclick=()=>{if(!current){toast('Like works while a clip is playing');return}current.liked=!current.liked;save('fy.clips',clips);$('like').classList.toggle('liked',current.liked);toast(current.liked?'Saved to favorites':'Removed from favorites')};
+function loveIt(){if(!current){toast('Love works while a clip is playing');return}current.liked=!current.liked;learn(current,current.liked?1:-1);save('fy.clips',clips);save('fy.feedClips',feedClips);$('like').classList.toggle('liked',current.liked);$('loveBtn').classList.toggle('liked',current.liked);toast(current.liked?'Loved. More like this coming.':'Removed from favorites')}
+function nopeIt(){if(!current){toast('Nothing playing to skip');return}const c=current;taste.blocked[c.id]=1;if(c.liked){c.liked=false;save('fy.clips',clips);save('fy.feedClips',feedClips)}learn(c,-1);endClip();toast('Gone for good. Less like that from now on.')}
+$('like').onclick=loveIt;$('loveBtn').onclick=e=>{e.stopPropagation();loveIt()};$('nopeBtn').onclick=e=>{e.stopPropagation();nopeIt()};
 function motivateMe(){unlockAudio();hideCtl();if(paused){toast('Press Play first');return}if(!clip||!clip.loadVideoById){toast('Videos are still loading');return}
  const c=pickClip(['hype']);if(!c){toast('No hype clips yet');return}
  if(mode==='clip'&&clip.stopVideo)clip.stopVideo();$('card').classList.remove('on');cardBusy=false;mode='busy';
