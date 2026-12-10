@@ -187,6 +187,12 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <div class="row" style="margin-top:8px"><button id="copyX">Copy code</button><button id="loadX">Load pasted code</button></div>
  </div>
 </dialog>
+<dialog id="briefDlg">
+ <div class="dlg">
+  <div class="row" style="justify-content:space-between"><h2>Your briefing</h2><div class="row"><button id="briefPlay" class="acc">▶ Play it</button><button id="briefClose">Done</button></div></div>
+  <div id="briefBody"></div>
+ </div>
+</dialog>
 <dialog id="news">
  <div class="dlg news">
   <div class="row" style="justify-content:space-between"><h2>Headlines</h2><button id="newsClose">Done</button></div>
@@ -363,7 +369,7 @@ let cardHead=null,cardBusy=false,current=null,nextAt=0,nextCard=0;
 async function showCard(eye,big,by,ms,speak,o={}){
  if(cardBusy||mode==='clip')return;cardBusy=true;
  $('cEye').textContent=eye;$('cBig').textContent=big;$('cBig').classList.toggle('list',!!o.list);$('cBig').classList.toggle('med',!o.list&&big.length>90);$('cBy').textContent=by||'';
- cardHead=o.head!=null?o.head:null;$('card').classList.toggle('tap',cardHead!=null);$('cHint').classList.toggle('hide',cardHead==null);
+ cardHead=o.head!=null?o.head:o.brief?'brief':null;$('card').classList.toggle('tap',cardHead!=null);$('cHint').classList.toggle('hide',cardHead==null);$('cHint').textContent=cardHead==='brief'?'Tap for your full briefing':'Tap to read the story';
  $('card').classList.add('on');$('l3').classList.remove('on');
  const t0=Date.now();if(speak)await say(speak);
  await sleep(Math.max(0,ms-(Date.now()-t0)));$('card').classList.remove('on','tap');cardHead=null;cardBusy=false;setTimeout(()=>{if(mode==='bed'&&!cardBusy)lower()},900)}
@@ -371,13 +377,18 @@ function lower(k,t,s){const p=plan();$('l3k').textContent=k||p.name;$('l3t').tex
 function nextLine(){const p=plan();const m=Math.max(1,Math.round((nextAt-Date.now())/60000));return 'Next clip in about '+m+' min'}
 
 /* The roll between clips */
-let rollI=0;
+let rollI=0,briefLine=0;
 function rollItem(){
  const k=segKey(),p=plan(),speak=Math.random()<p.voice;const items=[];
  items.push(()=>{const q=rand(QUOTES);showCard('Quote of the hour','"'+q[0]+'"',q[1],14000,speak?q[0]+' '+q[1]+'.':'')});
  items.push(()=>{const l=rand(FY);showCard('Future You says',l,'',12000,speak?l:'')});
  if(heads.length)items.push(()=>{const i=Math.floor(Math.random()*heads.length),h=heads[i];showCard('Headline',h.t,h.src,13000,'',{head:i})});
- const nx=nextEvent();if(nx&&k!=='night')items.push(()=>showCard('Coming up',nx.title,nx.when+(nx.where?' · '+nx.where:''),10000,''));
+ if(brief){const B={brief:true};
+  const nx=nextEvent();if(nx)items.push(()=>showCard('Coming up',nx.title,nx.when+(nx.where?' · '+nx.where:''),10000,'',B));
+  const ev=upcoming();if(ev.length>1)items.push(()=>showCard('On your calendar',ev.slice(0,5).map(e=>e.when+'  '+e.title).join('\n'),'',12000,'',{...B,list:true}));
+  if(brief.mail&&brief.mail.length)items.push(()=>showCard('In your inbox',brief.mail.slice(0,4).map(m=>m.from+': '+m.subject).join('\n'),'',11000,'',{...B,list:true}));
+  if(brief.focus)items.push(()=>showCard("Today's focus",brief.focus,'From your briefing',10000,'',B));
+  const ss=String(brief.script||'').split(/(?<=[.!?])\s+/).filter(x=>x.length>25&&!/man you want to be|other side/i.test(x));if(ss.length)items.push(()=>showCard('From your briefing',ss[(briefLine++)%ss.length],'Future You',10000,'',B));}
  if(one()&&k!=='night')items.push(()=>showCard("Today's one thing",one(),'You said it last night. Go get it.',11000,speak?"Your one thing today: "+one()+". Go get it.":''));
  if(wx)items.push(()=>showCard('Weather',wx.now,wx.rest,9000,''));
  const cd=countdown();if(cd)items.push(()=>showCard('Countdown',cd,'',9000,''));
@@ -464,7 +475,7 @@ $('news').addEventListener('close',()=>{if(readingIdx!=null){stopVoice();reading
 $('newsClose').onclick=()=>$('news').close();
 $('newsBtn').onclick=()=>{hideCtl();openNews(null)};
 document.querySelector('.crawl .track').onclick=e=>{const sp=e.target.closest('[data-h]');openNews(sp?+sp.dataset.h:null)};
-$('card').onclick=()=>{if(cardHead!=null)openNews(cardHead)};
+$('card').onclick=()=>{if(cardHead==='brief')openBrief();else if(cardHead!=null)openNews(cardHead)};
 
 /* Private briefing: the file in the repo is locked (AES-256). The key lives only on Peter's devices. */
 const fromB64=s=>Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -477,6 +488,10 @@ async function getBrief(){if(!bkey){briefErr='';return}if(!(window.crypto&&crypt
  catch(e){briefErr='The key on this device does not unlock the briefing.'}}
 function briefStatus(){if(!bkey)return 'Locked on this device. Open your private setup link here to unlock it.';if(briefErr)return briefErr;if(!brief)return 'Unlocking...';
  const g=brief.generatedAt?new Date(brief.generatedAt).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}):'';return 'Unlocked. Latest briefing made '+g+'.'}
+function upcoming(){return brief&&Array.isArray(brief.events)?brief.events.filter(e=>!e.start||new Date(e.end||e.start)>new Date()):[]}
+function openBrief(){if(!brief){toast('Briefing is locked on this device');return}
+ $('briefBody').innerHTML='<p style="color:var(--ink);font-size:18px">'+esc(brief.script||'')+'</p>'+(brief.focus?'<h3>Today\'s focus</h3><p>'+esc(brief.focus)+'</p>':'')+'<h3>On your calendar</h3>'+(upcoming().map(e=>'<p style="margin:4px 0"><b>'+esc(e.when)+'</b> '+esc(e.title)+(e.where?' · '+esc(e.where):'')+'</p>').join('')||'<p>Nothing coming up.</p>')+'<h3>In your inbox</h3>'+((brief.mail||[]).map(m=>'<p style="margin:4px 0"><b>'+esc(m.from)+'</b>: '+esc(m.subject)+(m.why?' · '+esc(m.why):'')+'</p>').join('')||'<p>Nothing needs you right now.</p>');$('briefDlg').showModal()}
+$('briefClose').onclick=()=>$('briefDlg').close();$('briefPlay').onclick=()=>{$('briefDlg').close();unlockAudio();playBrief()};
 function nextEvent(){if(!brief||!Array.isArray(brief.events))return null;const now=new Date();return brief.events.find(e=>e.start&&new Date(e.start)>now)||null}
 $('saveBKey').onclick=async()=>{const v=$('sBKey').value.trim().replace(/^.*key=/,'');if(!/^[\w-]{40,}$/.test(v)){toast('That key does not look right');return}bkey=v;localStorage.setItem('fy.bkey',v);await getBrief();$('bStatus').textContent=briefStatus();buildCrawl();toast(brief&&!briefErr?'Briefing unlocked':briefErr)};
 $('forgetBKey').onclick=()=>{bkey='';brief=null;localStorage.removeItem('fy.bkey');$('bStatus').textContent=briefStatus();buildCrawl();toast('Briefing removed from this device')};
@@ -494,7 +509,7 @@ async function playBrief(){
   else await showCard('In your inbox','Nothing needs you right now.','',6000,'');
   if(brief.focus)await showCard("Today's focus",brief.focus,'',9000,'');
  }finally{briefPlaying=false;nextCard=Date.now()+40000;nextAt=Math.max(nextAt,Date.now()+90000)}}
-$('briefBtn').onclick=()=>{unlockAudio();hideCtl();playBrief()};
+$('briefBtn').onclick=()=>{unlockAudio();hideCtl();openBrief()};
 
 /* Mood dial */
 function renderMoods(){$('moods').innerHTML=['auto',...MOODS].map(m=>'<button data-m="'+m+'" aria-pressed="'+(set.mood===m)+'">'+(m==='auto'?'Auto':m[0].toUpperCase()+m.slice(1))+'</button>').join('')}
