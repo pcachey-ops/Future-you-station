@@ -53,6 +53,9 @@ input,select,textarea{background:#0b0a09;border:1px solid #2b2825;border-radius:
 .card .eyebrow{display:inline-block;background:var(--acc);color:#120b06;font:900 clamp(13px,1.3vw,18px) Archivo,sans-serif;padding:6px 14px;border-radius:8px;margin-bottom:clamp(14px,3vh,28px)}
 .card .big{font:900 clamp(30px,5.4vw,92px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;text-wrap:balance;margin:0}
 .card .big.med{font-size:clamp(24px,3.8vw,60px)}
+.card .big.list{font:700 clamp(17px,2.4vw,38px)/1.32 Archivo,sans-serif;white-space:pre-line;text-align:left;letter-spacing:0}
+.card.tap{pointer-events:auto;cursor:pointer}
+.card .tapHint{margin-top:14px;font-size:14px;color:var(--dim)}
 .card .by{margin-top:clamp(14px,3vh,28px);font:600 clamp(16px,1.8vw,26px) Inter,sans-serif;color:var(--acc2)}
 .host{position:absolute;right:clamp(14px,3vw,40px);bottom:calc(clamp(40px,5.2vh,56px) + clamp(14px,2.5vh,28px));display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .5s}
 .host.on{opacity:1}
@@ -63,6 +66,8 @@ input,select,textarea{background:#0b0a09;border:1px solid #2b2825;border-radius:
 .crawl .lab{flex:none;height:100%;display:flex;align-items:center;padding:0 clamp(12px,1.4vw,20px);background:var(--acc);color:#120b06;font:900 clamp(13px,1.3vw,18px) Archivo,sans-serif;z-index:1}
 .crawl .track{flex:1;overflow:hidden;height:100%;position:relative}
 .crawl .run{position:absolute;top:50%;left:0;transform:translate(0,-50%);white-space:nowrap;font:500 clamp(15px,1.5vw,21px) Inter,sans-serif;will-change:transform}
+.crawl .track{cursor:pointer}
+.crawl .run span[data-h]{text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:5px}
 .crawl .run b{color:var(--acc2);font-weight:600;margin:0 .9em}
 .ctl{position:absolute;left:50%;bottom:calc(clamp(40px,5.2vh,56px) + 12px);transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(92vw,860px);padding:14px;border-radius:18px;background:rgba(8,8,10,.9);border:1px solid rgba(255,255,255,.12);opacity:0;transition:opacity .3s;pointer-events:none;z-index:5}
 .menu{position:absolute;top:50%;right:clamp(10px,2vw,28px);transform:translateY(-50%);width:48px;height:48px;padding:0;border-radius:50%;font-size:20px;opacity:.55;z-index:6}
@@ -94,6 +99,12 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips label{display:flex;align-items:center;gap:6px;border:1px solid #2b2825;border-radius:999px;padding:6px 12px;font-size:14px;min-height:40px}
 .chips input{width:auto}
+.news details{border:1px solid #2b2825;border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.news summary{font-weight:600;cursor:pointer;min-height:28px;line-height:1.35}
+.news .src{color:var(--acc2);font-size:14px;margin-top:6px}
+.news .desc{color:var(--dim);margin:10px 0}
+.news a{color:var(--acc2)}
+.status{font-size:14px;color:var(--acc2)}
 .toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:var(--acc);color:#120b06;padding:10px 18px;border-radius:999px;font-weight:600;z-index:30;opacity:0;transition:.3s;pointer-events:none}
 .toast.on{opacity:1}
 @media(max-width:600px){.l3{max-width:calc(100vw - 28px)}.host .n{display:none}}
@@ -113,7 +124,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="pl" id="bedWrap"><div id="bed"></div></div>
  <div class="pl" id="clipWrap"><div id="clip"></div></div>
  <div class="vignette"></div>
- <div class="card" id="card"><div class="in"><div class="eyebrow" id="cEye">Quote of the hour</div><p class="big" id="cBig"></p><div class="by" id="cBy"></div></div></div>
+ <div class="card" id="card"><div class="in"><div class="eyebrow" id="cEye">Quote of the hour</div><p class="big" id="cBig"></p><div class="by" id="cBy"></div><div class="tapHint hide" id="cHint">Tap to read the story</div></div></div>
  <div class="bug"><div class="logo">Future <span>You</span></div><div class="live"><i></i>LIVE</div></div>
  <button id="menuBtn" class="menu" aria-label="Controls">☰</button><div class="corner"><div class="clock" id="clock">--:--</div><div class="wx" id="wx"></div></div>
  <div class="l3" id="l3"><div class="k" id="l3k">Now</div><div class="b"><div class="t" id="l3t"></div><div class="s" id="l3s"></div></div></div>
@@ -121,7 +132,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="crawl"><div class="lab">Updates</div><div class="track"><div class="run" id="run"></div></div></div>
  <div class="ctl" id="ctl">
   <button id="hideCtl" class="acc">✕ Close</button><button id="playPause">Pause</button><button id="skip">Skip</button><button id="like">♥ Like</button>
-  <button id="talkNow">Talk to me</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button>
+  <button id="talkNow">Talk to me</button><button id="briefBtn">My briefing</button><button id="newsBtn">Headlines</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button>
   <div class="moods" id="moods" role="group" aria-label="Mood dial"></div>
  </div>
 </div>
@@ -154,15 +165,29 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <div class="field"><label for="sCity">Your city, for weather</label><input id="sCity" placeholder="e.g. Grand Rapids"></div>
   <div class="field"><label for="sFeeds">Headline feeds (RSS links, one per line)</label><textarea id="sFeeds" rows="3"></textarea></div>
   <div class="field"><label for="sCount">Countdown: a name and a date, e.g. Vacation 2027-03-15</label><input id="sCount"></div>
-  <div class="field"><label for="sBrief">Your private briefing link</label><input id="sBrief"></div>
-  <div class="field"><label for="sVoice">Future You's voice</label><select id="sVoice"></select></div>
+  <h3>Future You's voice</h3>
+  <div class="field"><label for="sElKey">ElevenLabs API key (free plan works). Kept only on this device.</label><input id="sElKey" type="password" autocomplete="off" placeholder="Paste your key to use the real male voice"></div>
+  <div class="field"><label for="sElVoice">ElevenLabs voice</label><select id="sElVoice"></select></div>
+  <div class="status" id="elStatus"></div>
+  <div class="field"><label for="sVoice">Backup voice (built into this phone, used without a key or when credits run out)</label><select id="sVoice"></select></div>
   <div class="field"><label for="sRate">Voice speed</label><input type="range" id="sRate" min="0.7" max="1.3" step="0.05" style="padding:0;accent-color:var(--acc)"></div>
   <div class="field"><label for="sVol">Music volume</label><input type="range" id="sVol" min="0" max="100" style="padding:0;accent-color:var(--acc)"></div>
-  <div class="row"><button id="testVoice">Test voice</button><button id="saveSet" class="acc">Save settings</button><a id="briefLink" href="#" target="_blank" rel="noopener" style="color:var(--acc2)">Open my private briefing</a></div>
+  <div class="row"><button id="testVoice">Test voice</button><button id="saveSet" class="acc">Save settings</button></div>
+  <h3>Private briefing</h3>
+  <p style="margin:0 0 8px">Your email and calendar briefing is locked. Only a device that opened your private setup link can unlock it.</p>
+  <div class="status" id="bStatus"></div>
+  <div class="field" style="margin-top:8px"><label for="sBKey">Briefing key (only needed if the setup link didn't work)</label><input id="sBKey" type="password" autocomplete="off"></div>
+  <div class="row"><button id="saveBKey">Unlock briefing</button><button id="forgetBKey">Remove from this device</button></div>
   <h3>Move your clips to another device</h3>
   <p style="margin:0 0 8px">Copy this code on one device, paste it on the other, then press Load.</p>
   <textarea id="xfer" rows="3"></textarea>
   <div class="row" style="margin-top:8px"><button id="copyX">Copy code</button><button id="loadX">Load pasted code</button></div>
+ </div>
+</dialog>
+<dialog id="news">
+ <div class="dlg news">
+  <div class="row" style="justify-content:space-between"><h2>Headlines</h2><button id="newsClose">Done</button></div>
+  <div id="newsList"></div>
  </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -193,9 +218,9 @@ const SEED=[
  {id:'MBRqu0YOH14',title:'Kurzgesagt: Optimistic Nihilism',moods:['learning','calm']},
  {id:'_OBlgSz8sSM',title:'Charlie bit my finger',moods:['funny']}
 ];
-const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=jfKfPfyJRdk',bedVol:45,brief:'https://claude.ai/artifact/WDjEtxxgVL7jYDSKdfAcAr',voice:'',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml',count:''};
+const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=jfKfPfyJRdk',bedVol:45,voice:'',elVoice:'nPczCjzI2devNBz1zQrb',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml',count:''};
 let clips=load('fy.clips',null);if(!Array.isArray(clips)){clips=SEED.map((c,i)=>({...c,key:'s'+i,liked:false,plays:0}));save('fy.clips',clips)}
-let set={...DEFAULT_SET,...load('fy.settings',{})};if(!set.brief)set.brief=DEFAULT_SET.brief;if(typeof set.feeds!=='string')set.feeds=DEFAULT_SET.feeds;
+let set={...DEFAULT_SET,...load('fy.settings',{})};delete set.brief;if(typeof set.feeds!=='string')set.feeds=DEFAULT_SET.feeds;
 let checkins=load('fy.checkins',{});
 
 /* Dayparts */
@@ -248,32 +273,59 @@ const QUOTES=[
 const OPEN=["It's me, the man you want to be. I'm calling from a few years out, and I've got one thing to say: today counts.","It's me, the man you want to be. Good {part}. Let's make this one count.","It's me, the man you want to be. It's {day}. Don't waste it."];
 const fill=t=>{const d=new Date(),h=d.getHours();return t.replace('{day}',d.toLocaleDateString(undefined,{weekday:'long'})).replace('{part}',h<12?'morning':h<17?'afternoon':'evening')};
 
-/* Voice */
+/* Voice: ElevenLabs (real male voice, key kept on this device) with the phone's own voice as backup */
+const EL_VOICES=[['nPczCjzI2devNBz1zQrb','Brian: deep, warm, American'],['pNInz6obpgDQGcFmaJgB','Adam: firm, confident, American'],['TX3LPaxmHKxFdv7VOQHJ','Liam: young, energetic, American'],['IKne3meq5aSn9XLyUdCD','Charlie: hyped, Australian']];
+let elKey=localStorage.getItem('fy.elkey')||'',elDown=0,elNote='';
 const synth=window.speechSynthesis;let voices=[];
+const MALE=/(Guy|Davis|Andrew|Christopher|Brian|Eric|Roger|Steffan|Aaron|Arthur|Evan|Nathan|Reed|Rocko|Tom|Daniel|Alex|Fred|Ralph|Gordon|Lee|Oliver|Rishi|Jacques|Male|Man)/i,FEMALE=/(Samantha|Karen|Moira|Tessa|Victoria|Allison|Ava|Susan|Zoe|Nicky|Kathy|Serena|Fiona|Martha|Catherine|Female|Aria|Jenny|Emma|Michelle|Libby|Sonia|Natasha|Zira|Hazel|Google US English|Google UK English Female|Woman)/i;
+const isMale=v=>v&&MALE.test(v.name)&&!FEMALE.test(v.name);
 function loadVoices(){if(!synth)return;voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
- $('sVoice').innerHTML=voices.map(v=>'<option value="'+esc(v.name)+'">'+esc(v.name+' ('+v.lang+')')+'</option>').join('')||'<option value="">Browser default</option>';
- const MALE=/(Guy|Davis|Andrew|Christopher|Brian|Eric|Roger|Steffan|Aaron|Arthur|Evan|Nathan|Reed|Rocko|Tom|Daniel|Alex|Fred|Ralph|Gordon|Lee|Oliver|Rishi|Male)/i,FEMALE=/(Samantha|Karen|Moira|Tessa|Victoria|Allison|Ava|Susan|Zoe|Nicky|Kathy|Serena|Fiona|Martha|Catherine|Female|Aria|Jenny|Emma|Michelle|Libby|Sonia|Natasha|Zira|Hazel|Google US English|Google UK English Female)/i;
+ $('sVoice').innerHTML=voices.map(v=>'<option value="'+esc(v.name)+'">'+esc(v.name+' ('+v.lang+')'+(isMale(v)?' · male':''))+'</option>').join('')||'<option value="">Phone default</option>';
  const cur=voices.find(v=>v.name===set.voice);
- if(!cur||(FEMALE.test(cur.name)&&!set.voicePicked)){const p=voices.find(v=>MALE.test(v.name)&&/en[-_]US/i.test(v.lang))||voices.find(v=>MALE.test(v.name))||voices.find(v=>!FEMALE.test(v.name));if(p)set.voice=p.name}
+ if(!cur||(!isMale(cur)&&!set.voicePicked)){const p=voices.find(v=>isMale(v)&&/en[-_]US/i.test(v.lang))||voices.find(isMale)||voices.find(v=>!FEMALE.test(v.name));if(p)set.voice=p.name}
  $('sVoice').value=set.voice}
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
-let mode='bed',paused=false;
-function say(text){return new Promise(res=>{
- if(paused||!text){res();return}
- $('host').classList.add('on');duck(true);
- const done=()=>{$('host').classList.remove('on');if(mode!=='clip')duck(false);res()};
- if(!synth){setTimeout(done,3000);return}
- synth.cancel();const u=new SpeechSynthesisUtterance(text);const v=voices.find(x=>x.name===set.voice);if(v)u.voice=v;u.rate=+set.rate||1;u.pitch=.85;
- let fin=false;const f=()=>{if(!fin){fin=true;done()}};u.onend=f;u.onerror=f;setTimeout(f,text.length*120+4000);synth.speak(u)})}
+/* One audio element, unlocked on the first tap, so later lines can play on phones */
+const voiceEl=new Audio();voiceEl.preload='auto';voiceEl.setAttribute('playsinline','');
+function silentWav(){const n=800,b=new ArrayBuffer(44+n*2),d=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+let unlocked=false;function unlockAudio(){if(unlocked)return;unlocked=true;try{voiceEl.src=silentWav();voiceEl.play().catch(()=>{})}catch(e){}
+ if(synth){try{synth.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}catch(e){}}}
+async function hashText(t){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')}
+/* Lines are saved on this device after the first time, so repeats cost no credits */
+async function elClip(text){const voice=set.elVoice||EL_VOICES[0][0];const key='https://fy.local/tts/'+voice+'/'+await hashText(text);
+ let cache=null;try{cache=await caches.open('fy-voice');const hit=await cache.match(key);if(hit)return await hit.blob()}catch(e){}
+ const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voice+'?output_format=mp3_44100_64',{method:'POST',headers:{'xi-api-key':elKey,'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify({text,model_id:'eleven_flash_v2_5',voice_settings:{stability:.45,similarity_boost:.8,style:.25}})});
+ if(!r.ok){let m='';try{m=JSON.stringify(await r.json())}catch(e){}throw new Error(r.status+' '+m)}
+ const blob=await r.blob();try{if(cache)await cache.put(key,new Response(blob,{headers:{'Content-Type':'audio/mpeg'}}))}catch(e){}return blob}
+function playBlob(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob);let fin=false;const f=ok=>{if(fin)return;fin=true;URL.revokeObjectURL(u);voiceEl.onended=voiceEl.onerror=null;ok?res():rej(new Error('play'))};
+ voiceEl.onended=()=>f(true);voiceEl.onerror=()=>f(false);voiceEl.src=u;voiceEl.play().catch(()=>f(false));setTimeout(()=>f(true),90000)})}
+function speakBrowser(text){return new Promise(res=>{if(!synth){setTimeout(res,Math.min(12000,text.length*60));return}
+ if(synth.speaking||synth.pending)synth.cancel();synth.resume();
+ const u=new SpeechSynthesisUtterance(text);const v=voices.find(x=>x.name===set.voice);if(v){u.voice=v;u.lang=v.lang}u.rate=+set.rate||1;u.pitch=isMale(v)?.9:.6;
+ let fin=false;const f=()=>{if(!fin){fin=true;res()}};u.onend=f;u.onerror=f;setTimeout(f,text.length*110+5000);
+ /* Chrome on Android drops a line spoken in the same moment as cancel, so give it a beat */
+ setTimeout(()=>{synth.speak(u);setTimeout(()=>{if(synth.paused)synth.resume()},250)},60)})}
+let mode='bed',paused=false,speaking=false;
+async function say(text){if(paused||!text)return;
+ if(speaking){voiceEl.pause();synth&&synth.cancel()}
+ speaking=true;$('host').classList.add('on');duck(true);
+ try{
+  let done=false;
+  if(elKey&&Date.now()>elDown){try{await playBlob(await elClip(text));done=true;elNote=''}catch(e){
+   const m=String(e.message||e);elNote=/401|invalid|api_key/i.test(m)?'ElevenLabs key was not accepted.':/quota|credits|limit/i.test(m)?'ElevenLabs credits are used up for this month.':'ElevenLabs could not be reached.';
+   elDown=Date.now()+(/quota|credits|limit|401/.test(m)?6*3600e3:5*60e3);toast(elNote+' Using the backup voice.')}}
+  if(!done)await speakBrowser(text);
+ }finally{speaking=false;$('host').classList.remove('on');if(mode!=='clip')duck(false);if(!paused&&bed&&bed.getPlayerState&&bed.getPlayerState()!==1&&mode!=='clip')bed.playVideo()}}
 
 /* Graphics */
-let cardBusy=false,current=null,nextAt=0,nextCard=0;
-async function showCard(eye,big,by,ms,speak){
+let cardHead=null,cardBusy=false,current=null,nextAt=0,nextCard=0;
+async function showCard(eye,big,by,ms,speak,o={}){
  if(cardBusy||mode==='clip')return;cardBusy=true;
- $('cEye').textContent=eye;$('cBig').textContent=big;$('cBig').classList.toggle('med',big.length>90);$('cBy').textContent=by||'';
+ $('cEye').textContent=eye;$('cBig').textContent=big;$('cBig').classList.toggle('list',!!o.list);$('cBig').classList.toggle('med',!o.list&&big.length>90);$('cBy').textContent=by||'';
+ cardHead=o.head!=null?o.head:null;$('card').classList.toggle('tap',cardHead!=null);$('cHint').classList.toggle('hide',cardHead==null);
  $('card').classList.add('on');$('l3').classList.remove('on');
  const t0=Date.now();if(speak)await say(speak);
- await sleep(Math.max(0,ms-(Date.now()-t0)));$('card').classList.remove('on');cardBusy=false;setTimeout(()=>{if(mode==='bed'&&!cardBusy)lower()},900)}
+ await sleep(Math.max(0,ms-(Date.now()-t0)));$('card').classList.remove('on','tap');cardHead=null;cardBusy=false;setTimeout(()=>{if(mode==='bed'&&!cardBusy)lower()},900)}
 function lower(k,t,s){const p=plan();$('l3k').textContent=k||p.name;$('l3t').textContent=t||'Music all day';$('l3s').textContent=s||nextLine();$('l3').classList.add('on')}
 function nextLine(){const p=plan();if(!p.moods.length)return 'Lo-fi until morning. Rest up.';const m=Math.max(1,Math.round((nextAt-Date.now())/60000));return 'Next clip in about '+m+' min'}
 
@@ -283,7 +335,8 @@ function rollItem(){
  const k=segKey(),p=plan(),speak=Math.random()<p.voice;const items=[];
  items.push(()=>{const q=rand(QUOTES);showCard('Quote of the hour','"'+q[0]+'"',q[1],14000,speak?q[0]+' '+q[1]+'.':'')});
  items.push(()=>{const l=rand(FY);showCard('Future You says',l,'',12000,speak?l:'')});
- if(heads.length)items.push(()=>{const h=rand(heads);showCard('Headline',h.t,h.src,11000,'')});
+ if(heads.length)items.push(()=>{const i=Math.floor(Math.random()*heads.length),h=heads[i];showCard('Headline',h.t,h.src,13000,'',{head:i})});
+ const nx=nextEvent();if(nx&&k!=='night')items.push(()=>showCard('Coming up',nx.title,nx.when+(nx.where?' · '+nx.where:''),10000,''));
  if(one()&&k!=='night')items.push(()=>showCard("Today's one thing",one(),'You said it last night. Go get it.',11000,speak?"Your one thing today: "+one()+". Go get it.":''));
  if(wx)items.push(()=>showCard('Weather',wx.now,wx.rest,9000,''));
  const cd=countdown();if(cd)items.push(()=>showCard('Countdown',cd,'',9000,''));
@@ -295,18 +348,20 @@ function countdown(){const m=String(set.count||'').match(/^(.*?)\s*(\d{4}-\d{2}-
 let heads=[],wx=null,crawlX=0,crawlW=0;
 function buildCrawl(wrap){
  const parts=[new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})];
+ if(brief&&Array.isArray(brief.events))brief.events.filter(e=>!e.start||new Date(e.end||e.start)>new Date()).slice(0,4).forEach(e=>parts.push('On your calendar: '+e.when+' '+e.title));
  if(one())parts.push("Today's one thing: "+one());
  if(wx)parts.push(wx.now+'. '+wx.rest);
  const cd=countdown();if(cd)parts.push(cd);
- heads.slice(0,10).forEach(h=>parts.push(h.t));
+ heads.slice(0,10).forEach((h,i)=>parts.push({t:h.t,h:i}));
  QUOTES.slice().sort(()=>Math.random()-.5).slice(0,3).forEach(q=>parts.push('"'+q[0]+'" '+q[1]));
  parts.push(rand(FY)+' Future You');
- $('run').innerHTML=parts.map(esc).join('<b>•</b>')+'<b>•</b>';crawlW=$('run').scrollWidth;if(wrap)crawlX=$('run').parentElement.clientWidth}
+ $('run').innerHTML=parts.map(p=>typeof p==='object'?'<span data-h="'+p.h+'">'+esc(p.t)+'</span>':esc(p)).join('<b>•</b>')+'<b>•</b>';crawlW=$('run').scrollWidth;if(wrap)crawlX=$('run').parentElement.clientWidth}
 let lastT=0;function crawlStep(t){const dt=lastT?Math.min(100,t-lastT):16;lastT=t;crawlX-=dt*.085;if(crawlX<-crawlW)buildCrawl(true);$('run').style.transform='translate('+crawlX.toFixed(1)+'px,-50%)';requestAnimationFrame(crawlStep)}
 
 /* Updates: headlines and weather */
+const plain=h=>{try{return (new DOMParser().parseFromString(String(h),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return ''}};
 async function getHeads(){const feeds=String(set.feeds||'').split(/\s+/).filter(u=>/^https:\/\//.test(u));const out=[];
- for(const f of feeds){try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));const j=await r.json();const src=(j.feed&&j.feed.title)||'News';(j.items||[]).slice(0,8).forEach(i=>i.title&&out.push({t:String(i.title).trim(),src:String(src)}))}catch(e){}}
+ for(const f of feeds){try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));const j=await r.json();const src=(j.feed&&j.feed.title)||'News';(j.items||[]).slice(0,8).forEach(i=>i.title&&out.push({t:String(i.title).trim(),src:String(src),link:/^https?:\/\//.test(i.link||'')?String(i.link):'',desc:plain(i.description||i.content||'').slice(0,700),date:i.pubDate||''}))}catch(e){}}
  if(out.length)heads=out.sort(()=>Math.random()-.5)}
 const WMO={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',61:'Rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Snow',73:'Snow',75:'Heavy snow',77:'Snow',80:'Showers',81:'Showers',82:'Heavy showers',85:'Snow showers',86:'Snow showers',95:'Storms',96:'Storms',99:'Storms'};
 async function where(){if(set.city){try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(set.city));const j=await r.json();const g=j.results&&j.results[0];if(g)return{lat:g.latitude,lon:g.longitude,name:g.name}}catch(e){}return null}
@@ -341,16 +396,57 @@ function endClip(){if(clip&&clip.stopVideo)clip.stopVideo();document.body.classL
 function schedule(){const p=plan();nextAt=Date.now()+between(p.gap[0],p.gap[1])*60000}
 
 /* Main clock */
-let lastSeg='',started=false;
+let lastSeg='',started=false,startedAt=0;
 function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const k=segKey();document.documentElement.dataset.seg=k;
  if(!started)return;
  if(k!==lastSeg){lastSeg=k;if(mode==='bed'&&!cardBusy){schedule();showCard(SEGS[k].name,'Now on Future You',SEGS[k].moods.length?'':'Lo-fi until morning',9000,k==='night'?'':fill(rand(OPEN)))}}
- if(d.getMinutes()%20===0&&d.getSeconds()===5){getHeads().then(buildCrawl);getWx()}
+ if(d.getMinutes()%20===0&&d.getSeconds()===5){getHeads().then(buildCrawl);getWx();getBrief().then(buildCrawl)}
+ if(!paused&&brief&&brief.date===today()&&k!=='night'&&localStorage.getItem('fy.briefDay')!==today()&&mode==='bed'&&!cardBusy&&!briefPlaying&&Date.now()>startedAt+15000){playBrief();return}
  if(paused)return;
  if(mode==='bed'&&!cardBusy&&Date.now()>=nextAt)nextClip();
  else if(mode==='bed'&&!cardBusy&&Date.now()>=nextCard){const p=plan();nextCard=Date.now()+between(p.card[0],p.card[1])*1000+14000;rollItem()}
  else if(d.getSeconds()===0&&mode==='bed'&&!cardBusy)lower()}
+
+/* Headlines you can tap */
+function openNews(i){if(!heads.length){toast('Headlines are still loading');return}
+ $('newsList').innerHTML=heads.map((h,j)=>'<details id="hd'+j+'"'+(j===i?' open':'')+'><summary>'+esc(h.t)+'</summary><div class="src">'+esc(h.src)+(h.date?' · '+esc(new Date(h.date.replace(' ','T')+'Z').toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})):'')+'</div><p class="desc">'+esc(h.desc||'No summary came with this story. Open it to read more.')+'</p><div class="row">'+(h.link?'<a href="'+esc(h.link)+'" target="_blank" rel="noopener">Read the full story ↗</a>':'')+'<button data-read="'+j+'">Read it to me</button></div></details>').join('');
+ $('news').showModal();if(i!=null){const el=$('hd'+i);el&&el.scrollIntoView({block:'center'})}}
+$('newsList').onclick=e=>{const b=e.target.closest('button[data-read]');if(!b)return;const h=heads[+b.dataset.read];if(h){unlockAudio();say(h.t+'. '+(h.desc||''))}};
+$('newsClose').onclick=()=>$('news').close();
+$('newsBtn').onclick=()=>{hideCtl();openNews(null)};
+document.querySelector('.crawl .track').onclick=e=>{const sp=e.target.closest('[data-h]');openNews(sp?+sp.dataset.h:null)};
+$('card').onclick=()=>{if(cardHead!=null)openNews(cardHead)};
+
+/* Private briefing: the file in the repo is locked (AES-256). The key lives only on Peter's devices. */
+const fromB64=s=>Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let brief=null,briefErr='',bkey=localStorage.getItem('fy.bkey')||'';
+{const m=location.hash.match(/key=([\w-]{40,})/);if(m){bkey=m[1];localStorage.setItem('fy.bkey',bkey);window.history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('Private briefing unlocked on this device'),600)}}
+async function getBrief(){if(!bkey){briefErr='';return}if(!(window.crypto&&crypto.subtle)){briefErr='This browser cannot unlock it.';return}
+ try{const r=await fetch('briefing.enc.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){briefErr='No briefing published yet.';return}const j=await r.json();
+  const k=await crypto.subtle.importKey('raw',fromB64(bkey),'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(j.iv)},k,fromB64(j.ct));brief=JSON.parse(new TextDecoder().decode(pt));briefErr=''}
+ catch(e){briefErr='The key on this device does not unlock the briefing.'}}
+function briefStatus(){if(!bkey)return 'Locked on this device. Open your private setup link here to unlock it.';if(briefErr)return briefErr;if(!brief)return 'Unlocking...';
+ const g=brief.generatedAt?new Date(brief.generatedAt).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}):'';return 'Unlocked. Latest briefing made '+g+'.'}
+function nextEvent(){if(!brief||!Array.isArray(brief.events))return null;const now=new Date();return brief.events.find(e=>e.start&&new Date(e.start)>now)||null}
+$('saveBKey').onclick=async()=>{const v=$('sBKey').value.trim().replace(/^.*key=/,'');if(!/^[\w-]{40,}$/.test(v)){toast('That key does not look right');return}bkey=v;localStorage.setItem('fy.bkey',v);await getBrief();$('bStatus').textContent=briefStatus();buildCrawl();toast(brief&&!briefErr?'Briefing unlocked':briefErr)};
+$('forgetBKey').onclick=()=>{bkey='';brief=null;localStorage.removeItem('fy.bkey');$('bStatus').textContent=briefStatus();buildCrawl();toast('Briefing removed from this device')};
+let briefPlaying=false;
+async function playBrief(){
+ if(!brief){toast(bkey?(briefErr||'Briefing is still loading'):'Your briefing is locked on this device. Open your private setup link here.');return}
+ if(briefPlaying)return;briefPlaying=true;localStorage.setItem('fy.briefDay',today());
+ if(mode==='clip')endClip();if(cardBusy){$('card').classList.remove('on');cardBusy=false}
+ const old=brief.date&&brief.date!==today();
+ try{
+  await showCard(old?'Briefing from '+brief.date:'Your briefing',brief.script||'','',9000,brief.script||'',{list:true});
+  const ev=(brief.events||[]).filter(e=>!e.start||new Date(e.end||e.start)>new Date());
+  if(ev.length)await showCard('On your calendar',ev.slice(0,6).map(e=>e.when+'  '+e.title).join('\n'),'',Math.max(9000,ev.length*2500),'',{list:true});
+  if(brief.mail&&brief.mail.length)await showCard('In your inbox',brief.mail.slice(0,5).map(m=>m.from+': '+m.subject).join('\n'),'',10000,'',{list:true});
+  else await showCard('In your inbox','Nothing needs you right now.','',6000,'');
+  if(brief.focus)await showCard("Today's focus",brief.focus,'',9000,'');
+ }finally{briefPlaying=false;nextCard=Date.now()+40000;nextAt=Math.max(nextAt,Date.now()+90000)}}
+$('briefBtn').onclick=()=>{unlockAudio();hideCtl();playBrief()};
 
 /* Mood dial */
 function renderMoods(){$('moods').innerHTML=['auto',...MOODS].map(m=>'<button data-m="'+m+'" aria-pressed="'+(set.mood===m)+'">'+(m==='auto'?'Auto':m[0].toUpperCase()+m.slice(1))+'</button>').join('')}
@@ -365,8 +461,8 @@ $('ciForm').onsubmit=e=>{e.preventDefault();checkins[today()]={win:$('ciWin').va
 
 /* Library */
 function renderLib(){$('aMoods').innerHTML=MOODS.map(m=>'<label><input type="checkbox" value="'+m+'">'+m+'</label>').join('');renderClips();
- $('sBed').value=set.bed;$('sCity').value=set.city;$('sFeeds').value=set.feeds;$('sCount').value=set.count;$('sBrief').value=set.brief;$('sRate').value=set.rate;$('sVol').value=set.bedVol;
- $('briefLink').href=/^https:\/\//.test(set.brief)?set.brief:'#';$('xfer').value=btoa(unescape(encodeURIComponent(JSON.stringify({clips,set:{city:set.city,feeds:set.feeds,count:set.count,brief:set.brief}}))))}
+ $('sBed').value=set.bed;$('sCity').value=set.city;$('sFeeds').value=set.feeds;$('sCount').value=set.count;$('sElKey').value=elKey;$('sElVoice').innerHTML=EL_VOICES.map(v=>'<option value="'+v[0]+'">'+esc(v[1])+'</option>').join('');$('sElVoice').value=set.elVoice;$('elStatus').textContent=elKey?(elNote||'Real voice is on. Lines are saved on this device, so repeats cost no credits.'):'No key yet, so Future You uses the backup voice below.';$('sBKey').value='';$('bStatus').textContent=briefStatus();$('sRate').value=set.rate;$('sVol').value=set.bedVol;
+ $('xfer').value=btoa(unescape(encodeURIComponent(JSON.stringify({clips,set:{city:set.city,feeds:set.feeds,count:set.count}}))))}
 function renderClips(){$('clipCount').textContent='Your clips ('+clips.length+')';
  $('clipList').innerHTML=clips.map(c=>'<li data-k="'+esc(c.key)+'"><div><div class="t">'+(c.liked?'♥ ':'')+esc(c.title)+'</div><div class="chips" style="margin-top:6px">'+MOODS.map(m=>'<label><input type="checkbox" data-mood="'+m+'"'+(c.moods.includes(m)?' checked':'')+'>'+m+'</label>').join('')+'</div></div><div class="row"><button data-a="play">Play</button><button data-a="del">Remove</button></div></li>').join('')||'<li>No clips yet. Add one above.</li>'}
 $('clipList').onclick=e=>{const li=e.target.closest('li[data-k]');if(!li)return;const c=clips.find(x=>x.key===li.dataset.k);if(!c)return;const a=e.target.closest('button')?.dataset.a;
@@ -378,13 +474,13 @@ $('addForm').onsubmit=e=>{e.preventDefault();const id=vid($('aUrl').value);if(!i
  clips.unshift({key:'c'+Date.now(),id,title:$('aTitle').value.trim()||'Clip '+id,moods:moods.length?moods:['hype'],liked:false,plays:0});save('fy.clips',clips);e.target.reset();renderClips();toast('Clip added')};
 $('saveSet').onclick=()=>{const nb=$('sBed').value.trim();if(vid(nb)&&nb!==set.bed){set.bed=nb;if(bed&&bed.loadVideoById)bed.loadVideoById(vid(nb))}
  const oldCity=set.city,oldFeeds=set.feeds;set.city=$('sCity').value.trim();set.feeds=$('sFeeds').value.trim();set.count=$('sCount').value.trim();
- set.brief=/^https:\/\//.test($('sBrief').value.trim())?$('sBrief').value.trim():'';set.voice=$('sVoice').value;set.voicePicked=true;set.rate=+$('sRate').value;set.bedVol=+$('sVol').value;duck(ducked);
+ const nk=$('sElKey').value.trim();if(nk!==elKey){elKey=nk;elDown=0;elNote='';nk?localStorage.setItem('fy.elkey',nk):localStorage.removeItem('fy.elkey')}set.elVoice=$('sElVoice').value||set.elVoice;set.voice=$('sVoice').value;set.voicePicked=true;set.rate=+$('sRate').value;set.bedVol=+$('sVol').value;duck(ducked);
  save('fy.settings',set);if(set.city!==oldCity)getWx().then(buildCrawl);if(set.feeds!==oldFeeds)getHeads().then(buildCrawl);buildCrawl();toast('Saved')};
-$('testVoice').onclick=()=>{set.voice=$('sVoice').value;set.rate=+$('sRate').value;say("It's me, the man you want to be. I'll see you on the other side.")};
+$('testVoice').onclick=()=>{unlockAudio();set.voice=$('sVoice').value;set.rate=+$('sRate').value;const nk=$('sElKey').value.trim();if(nk!==elKey){elKey=nk;elDown=0;nk?localStorage.setItem('fy.elkey',nk):localStorage.removeItem('fy.elkey')}set.elVoice=$('sElVoice').value||set.elVoice;say("It's me, the man you want to be. I'll see you on the other side.")};
 $('copyX').onclick=async()=>{try{await navigator.clipboard.writeText($('xfer').value);toast('Copied')}catch(e){$('xfer').select();toast('Select and copy the code')}};
 $('loadX').onclick=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('xfer').value.trim()))));if(!Array.isArray(d.clips))throw 0;
  clips=d.clips.filter(c=>c&&vid(c.id)).map(c=>({key:String(c.key||'c'+Math.random()),id:vid(c.id),title:String(c.title||'Clip'),moods:Array.isArray(c.moods)?c.moods.filter(m=>MOODS.includes(m)):['hype'],liked:!!c.liked,plays:+c.plays||0}));
- if(d.set){for(const k of ['city','feeds','count','brief'])if(typeof d.set[k]==='string')set[k]=d.set[k]}if(!/^https:\/\//.test(set.brief))set.brief='';
+ if(d.set){for(const k of ['city','feeds','count'])if(typeof d.set[k]==='string')set[k]=d.set[k]}
  save('fy.clips',clips);save('fy.settings',set);renderLib();getWx().then(buildCrawl);toast('Loaded '+clips.length+' clips')}catch(e){toast('That code didn\'t work')}};
 $('libBtn').onclick=()=>{renderLib();$('lib').showModal()};$('libClose').onclick=()=>$('lib').close();
 
@@ -393,25 +489,27 @@ $('playPause').onclick=()=>{paused=!paused;$('playPause').textContent=paused?'Pl
  if(paused){bed&&bed.pauseVideo&&bed.pauseVideo();mode==='clip'&&clip.pauseVideo();synth&&synth.cancel()}else{bed&&bed.playVideo&&bed.playVideo();mode==='clip'&&clip.playVideo()}};
 $('skip').onclick=()=>{if(mode==='clip')endClip();else if(mode==='bed'){nextAt=0}};
 $('like').onclick=()=>{if(!current){toast('Like works while a clip is playing');return}current.liked=!current.liked;save('fy.clips',clips);$('like').classList.toggle('liked',current.liked);toast(current.liked?'Saved to favorites':'Removed from favorites')};
-$('talkNow').onclick=()=>{const l=rand(FY);if(mode==='bed'&&!cardBusy)showCard('Future You says',l,'',12000,l);else say(l)};
+$('talkNow').onclick=()=>{unlockAudio();hideCtl();if(paused){toast('Press Play first');return}
+ const pool=[...FY];if(one())pool.push("Your one thing today: "+one()+". Go get it.");const nx=nextEvent();if(nx)pool.push('Next up: '+nx.title+', '+nx.when+'. Show up ready.');const l=rand(pool);
+ if(mode==='bed'&&!cardBusy)showCard('Future You says',l,'',8000,l);else{lower('Future You',l,'On the line');say(l).then(()=>{if(mode==='clip')$('l3').classList.remove('on')})}};
 $('fsBtn').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})};
 let ctlT;const hideCtl=()=>{clearTimeout(ctlT);document.body.classList.remove('showCtl')};
 const showCtl=()=>{document.body.classList.add('showCtl');clearTimeout(ctlT);ctlT=setTimeout(hideCtl,12000)};
 $('menuBtn').onclick=()=>{document.body.classList.contains('showCtl')?hideCtl():showCtl()};
 $('hideCtl').onclick=hideCtl;
-$('ctl').addEventListener('click',e=>{if(e.target.closest('button')&&e.target.id!=='hideCtl')showCtl()});
+$('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!['hideCtl','talkNow','briefBtn','newsBtn','libBtn','checkBtn'].includes(b.id))showCtl()});
 document.addEventListener('keydown',e=>{if(!started||e.target.closest('dialog'))return;if(e.key==='Escape')hideCtl()});
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
 async function keepAwake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&started)keepAwake()});
 
-$('tuneIn').onclick=()=>{started=true;$('start').classList.add('hide');keepAwake();if(YT_READY)initPlayers();
+$('tuneIn').onclick=()=>{unlockAudio();started=true;startedAt=Date.now();$('start').classList.add('hide');keepAwake();if(YT_READY)initPlayers();
  const k=segKey();lastSeg=k;schedule();nextAt=Date.now()+between(70,110)*1000;nextCard=Date.now()+16000;
  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
  setTimeout(()=>showCard(SEGS[k].name,"You're watching Future You",new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),10000,k==='night'?'':fill(rand(OPEN))),1500)};
 
-renderMoods();buildCrawl();requestAnimationFrame(crawlStep);getHeads().then(buildCrawl);getWx().then(buildCrawl);tick();setInterval(tick,1000);
+renderMoods();buildCrawl();requestAnimationFrame(crawlStep);getHeads().then(buildCrawl);getWx().then(buildCrawl);getBrief().then(buildCrawl);tick();setInterval(tick,1000);
 }
 </script>
 </body>
