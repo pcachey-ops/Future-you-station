@@ -140,6 +140,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="bug"><div class="logo">Future <span>You</span></div><div class="live"><i></i>LIVE</div></div>
  <button id="musicTap" class="acc hide" style="position:absolute;left:50%;top:42%;transform:translateX(-50%);z-index:7;font-size:18px;min-height:56px;border-radius:999px">♪ Tap to start the music</button>
  <div id="tapHint" class="hide" style="position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:7;background:var(--acc);color:#120b06;padding:10px 18px;border-radius:999px;font-weight:600;text-align:center;max-width:90vw">Your phone wants one tap on the video to play music. Tap the picture.</div>
+ <button id="hypeBtn" class="menu" aria-label="Motivate me now" style="top:calc(50% + 58px)">⚡</button>
+ <button id="vBadge" class="hide" style="position:absolute;left:50%;top:clamp(110px,15vh,150px);transform:translateX(-50%);z-index:6;font-size:13px;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(224,24,45,.85);border-color:transparent"></button>
  <button id="menuBtn" class="menu" aria-label="Controls">☰</button><div class="corner"><div class="clock" id="clock">--:--</div><div class="wx" id="wx"></div></div>
  <div class="l3" id="l3"><div class="k" id="l3k">Now</div><div class="b"><div class="t" id="l3t"></div><div class="s" id="l3s"></div></div></div>
  <div class="host" id="host"><div class="n">Future You, on the line</div><div class="orb"></div></div>
@@ -147,7 +149,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="crawl" id="newsBar"><div class="lab">News</div><div class="track"><div class="run" id="run"></div></div></div>
  <div class="ctl" id="ctl">
   <button id="hideCtl" class="acc">✕ Close</button><button id="playPause">Pause</button><button id="skip">Skip</button><button id="like">♥ Like</button>
-  <button id="talkNow">Talk to me</button><button id="briefBtn">My briefing</button><button id="newsBtn">Headlines</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button>
+  <button id="hypeNow" class="acc">⚡ Motivate me</button><button id="talkNow">Talk to me</button><button id="briefBtn">My briefing</button><button id="newsBtn">Headlines</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button>
   <div class="moods" id="moods" role="group" aria-label="Mood dial"></div>
  </div>
 </div>
@@ -271,6 +273,19 @@ const SEED2=[
  {id:"ERClHCOF14c",title:"Lion mentality",moods:["hype"]}
 ];
 const LOFI=['rFZHOHl-L8A','E2vONfzoyRI','JD-kMIpDfnY','7oHxpusmRfU'];
+/* Music for each mood: first one plays, the others are backups if a stream is down */
+const MOOD_MUSIC={hype:['Cwq3AFyV044','xf9Ejt4OmWQ','kAUVOHB3XYM'],calm:['rFZHOHl-L8A','JD-kMIpDfnY'],learning:['E2vONfzoyRI','DkXyEx0MMBE','rFZHOHl-L8A'],funny:['rFZHOHl-L8A','7oHxpusmRfU'],news:['rFZHOHl-L8A','E2vONfzoyRI'],night:['JD-kMIpDfnY','rFZHOHl-L8A']};
+const MOOD_MUSIC_NAME={hype:'Drum & bass',calm:'Lo-fi',learning:'Jazz lo-fi',funny:'Lo-fi',news:'Lo-fi',night:'Sleepy lo-fi'};
+let musicList=LOFI;
+function wantMusic(){if(set.mood&&set.mood!=='auto'&&MOOD_MUSIC[set.mood])return MOOD_MUSIC[set.mood];const d=vid(set.bed);if(segKey()==='night'&&d===LOFI[0])return MOOD_MUSIC.night;return [d||LOFI[0],...LOFI.filter(x=>x!==d)]}
+function syncMusic(){const want=wantMusic();if(want[0]===musicList[0])return;musicList=want;bedTry=0;if(bed&&bed.loadVideoById){bed.loadVideoById(want[0]);if(started&&!paused)startMusic()}}
+/* YouTube channels whose newest uploads join the clip pool every day */
+const CHANNELS=[
+ ['UCAPByrKU5-R1emswVlyH_-g','Motiversity',['hype']],['UCR54lF_dD3f-8srmRqnTwgQ','MotivationHub',['hype']],
+ ['UCpmZQGTZXn9xd4nN59pbIWQ','Absolute Motivation',['hype']],['UCgkKA7xEOoBQNpC5TJxPLiw','Ben Lionel Scott',['hype']],
+ ['UChxQC64ox3svsNl5ZuC_1_Q','1 Minute Motivation',['hype']],['UCsXVk37bltHxD1rDPwtNM8Q','Kurzgesagt',['learning','calm']],
+ ['UCAuUUnT6oDeKwE6v1NGQxug','TED',['learning']],['UCRijo3ddMTht_IHyNSNXpNQ','Dude Perfect',['funny']]
+];
 const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=rFZHOHl-L8A',bedVol:45,voice:'',elVoice:'nPczCjzI2devNBz1zQrb',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml',count:''};
 let clips=load('fy.clips',null);if(!Array.isArray(clips)){clips=SEED.map((c,i)=>({...c,key:'s'+i,liked:false,plays:0}))}
 if(!load('fy.seed2',false)){const have=new Set(clips.map(c=>c.id));SEED2.forEach((c,i)=>{if(!have.has(c.id))clips.push({...c,key:'m'+i,liked:false,plays:0})});save('fy.seed2',true)}save('fy.clips',clips);
@@ -290,6 +305,18 @@ const plan=()=>{const k=segKey(),s=SEGS[k];if(set.mood&&set.mood!=='auto')return
 /* Copy */
 const one=()=>{const h=new Date().getHours();const t=checkins[today()];if(h>=17&&t&&t.one)return '';const y=checkins[yesterday()];return (y&&y.one)||''};
 const FY=[
+ "The days you don't feel like it are the days that count double.",
+ "Your future self is built in the minutes nobody sees.",
+ "Be the guy who does what he said he'd do. That's the whole secret.",
+ "Comfort is a nice place to visit. Don't move in.",
+ "I remember today. You handled it. Go handle it again.",
+ "Start before you're ready. Fix it while you move.",
+ "Money follows reps. Reps follow habits. Habits follow you.",
+ "Do one thing today that the old you would have put off.",
+ "You're not behind. You're just getting started. Act like it.",
+ "Protect your mornings. They protect your life.",
+ "Show up for the boring work. That's where I came from.",
+ "The phone can wait. The goal can't.",
  "Nobody is coming to do it for you. That's the good news. It means it's yours.",
  "You don't need to feel ready. I never felt ready. I just started.",
  "Small reps, every day. I promise it adds up.",
@@ -324,19 +351,54 @@ const QUOTES=[
  ["While we wait for life, life passes.","Seneca"],
  ["Success is to be measured not so much by the position that one has reached in life as by the obstacles which he has overcome.","Booker T. Washington"]
 ];
+const hypeMode=()=>set.mood==='hype';
+/* Drill instructor Future You, for the Hype mood */
+const DRILL=[
+ "Get up. Right now. Nobody is coming to save you, so move!",
+ "You said you wanted it. Then prove it. Go!",
+ "Stop scrolling. Stand up. Make it happen!",
+ "Pain is temporary. Quitting lasts forever. Push!",
+ "I didn't get here by hitting snooze. On your feet!",
+ "One more rep. One more call. One more mile. Go, go, go!",
+ "You are not tired. You are comfortable. Big difference. Move!",
+ "Excuses don't pay the bills. Work does. Get after it!",
+ "Lock in. Eyes on the target. Execute!",
+ "Is that all you've got? I know it isn't. Dig deeper!",
+ "The man you want to be is watching. Don't you dare let him down!",
+ "Discipline, not motivation. Do it whether you feel like it or not!",
+ "You've got two choices. Get better or get comfortable. Choose!",
+ "Clock's running. Every minute you wait is a minute you lose. Go!",
+ "Hard days build hard men. This is one of them. Embrace it!",
+ "You want easy? Easy is behind you. Keep moving forward!",
+ "Make the call. Send the email. Do the work. Now!",
+ "Head up. Chest out. Attack the day!",
+ "No more someday. Today. This hour. This minute!",
+ "Winners do it tired. Do it tired!",
+ "Stop negotiating with yourself. Just go!",
+ "Every rep is a vote for the man you're becoming. Vote!",
+ "You don't rise to the occasion. You fall to your training. Train!",
+ "Feel that? That's weakness leaving. Keep going!",
+ "When you think you're done, you're at forty percent. Keep pushing!"
+];
+const coachLine=()=>hypeMode()?rand(DRILL):rand(FY);
 const OPEN=["It's me, the man you want to be. I'm calling from a few years out, and I've got one thing to say: today counts.","It's me, the man you want to be. Good {part}. Let's make this one count.","It's me, the man you want to be. It's {day}. Don't waste it."];
 const fill=t=>{const d=new Date(),h=d.getHours();return t.replace('{day}',d.toLocaleDateString(undefined,{weekday:'long'})).replace('{part}',h<12?'morning':h<17?'afternoon':'evening')};
 
 /* Voice: ElevenLabs (real male voice, key kept on this device) with the phone's own voice as backup */
 const EL_VOICES=[['nPczCjzI2devNBz1zQrb','Brian: deep, warm, American'],['pNInz6obpgDQGcFmaJgB','Adam: firm, confident, American'],['TX3LPaxmHKxFdv7VOQHJ','Liam: young, energetic, American'],['IKne3meq5aSn9XLyUdCD','Charlie: hyped, Australian']];
-let elKey=localStorage.getItem('fy.elkey')||'',elDown=0,elNote='',lastVoiceErr='';
+let elKey=localStorage.getItem('fy.elkey')||'',elDown=0,elNote='',lastVoiceErr='',usingPhone=!elKey;
+function voiceBadge(){const b=$('vBadge');if(!b)return;if(elKey&&!usingPhone){b.classList.add('hide');return}
+ b.textContent=elKey?'Robot voice: ElevenLabs failed. Tap for details':'Robot voice: tap to add your ElevenLabs key';b.classList.remove('hide')}
 const synth=window.speechSynthesis;let voices=[];
 const MALE=/(Guy|Davis|Andrew|Christopher|Brian|Eric|Roger|Steffan|Aaron|Arthur|Evan|Nathan|Reed|Rocko|Tom|Daniel|Alex|Fred|Ralph|Gordon|Lee|Oliver|Rishi|Jacques|Male|Man)/i,FEMALE=/(Samantha|Karen|Moira|Tessa|Victoria|Allison|Ava|Susan|Zoe|Nicky|Kathy|Serena|Fiona|Martha|Catherine|Female|Aria|Jenny|Emma|Michelle|Libby|Sonia|Natasha|Zira|Hazel|Google US English|Google UK English Female|Woman)/i;
-const isMale=v=>v&&MALE.test(v.name)&&!FEMALE.test(v.name);
+const ROBOT=/(Fred|Ralph|Albert|Junior|Zarvox|Trinoids|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Whisper|Organ|Hysterical|Jester|Superstar|Bad News|Good News|Deranged|Pipe|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Novelty|eSpeak)/i;
+const isMale=v=>v&&MALE.test(v.name)&&!FEMALE.test(v.name)&&!ROBOT.test(v.name);
+/* Best natural male voices first: enhanced/premium/neural, then the good standard ones */
+const voiceScore=v=>{if(!v||ROBOT.test(v.name))return -9;let s=0;if(/premium|enhanced|natural|neural|online/i.test(v.name))s+=5;if(/^(Aaron|Nathan|Evan|Tom|Alex|Daniel|Arthur|Gordon|Oliver|Andrew|Christopher|Guy|Davis|Brian|Eric|Roger|Steffan)\b/i.test(v.name))s+=3;else if(isMale(v))s+=1;if(/en[-_]US/i.test(v.lang))s+=1;if(FEMALE.test(v.name))s-=6;return s};
 function loadVoices(){if(!synth)return;voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
  $('sVoice').innerHTML=voices.map(v=>'<option value="'+esc(v.name)+'">'+esc(v.name+' ('+v.lang+')'+(isMale(v)?' · male':''))+'</option>').join('')||'<option value="">Phone default</option>';
  const cur=voices.find(v=>v.name===set.voice);
- if(!cur||(!isMale(cur)&&!set.voicePicked)){const p=voices.find(v=>isMale(v)&&/en[-_]US/i.test(v.lang))||voices.find(isMale)||voices.find(v=>!FEMALE.test(v.name));if(p)set.voice=p.name}
+ if(!cur||ROBOT.test(cur.name)||(!isMale(cur)&&!set.voicePicked)){const p=voices.slice().sort((a,b)=>voiceScore(b)-voiceScore(a))[0];if(p)set.voice=p.name}
  $('sVoice').value=set.voice}
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
 /* One audio element, unlocked on the first tap, so later lines can play on phones */
@@ -346,9 +408,9 @@ let unlocked=false;function unlockAudio(){if(unlocked)return;unlocked=true;try{v
  if(synth){try{synth.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}catch(e){}}}
 async function hashText(t){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')}
 /* Lines are saved on this device after the first time, so repeats cost no credits */
-async function elClip(text){const voice=set.elVoice||EL_VOICES[0][0];const key='https://fy.local/tts/'+voice+'/'+await hashText(text);
+async function elClip(text){const hy=hypeMode();const voice=hy?(set.elHypeVoice||'pNInz6obpgDQGcFmaJgB'):(set.elVoice||EL_VOICES[0][0]);const key='https://fy.local/tts/'+voice+(hy?'/h/':'/')+await hashText(text);
  let cache=null;try{cache=await caches.open('fy-voice');const hit=await cache.match(key);if(hit)return await hit.blob()}catch(e){}
- const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voice+'?output_format=mp3_44100_64',{method:'POST',headers:{'xi-api-key':elKey,'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify({text,model_id:'eleven_flash_v2_5',voice_settings:{stability:.45,similarity_boost:.8,style:.25}})});
+ const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voice+'?output_format=mp3_44100_64',{method:'POST',headers:{'xi-api-key':elKey,'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify({text,model_id:'eleven_flash_v2_5',voice_settings:hy?{stability:.25,similarity_boost:.8,style:.7}:{stability:.45,similarity_boost:.8,style:.25}})});
  if(!r.ok){let m='';try{m=JSON.stringify(await r.json())}catch(e){}throw new Error(r.status+' '+m)}
  const blob=await r.blob();try{if(cache)await cache.put(key,new Response(blob,{headers:{'Content-Type':'audio/mpeg'}}))}catch(e){}return blob}
 let voicePaused=false,voiceEnd=null;
@@ -360,20 +422,20 @@ function playBlob(blob){return new Promise((res,rej)=>{const u=URL.createObjectU
  voiceEl.onended=()=>f(true);voiceEl.onerror=()=>f(false);voiceEl.src=u;voiceEl.play().catch(e=>{lastVoiceErr='Phone blocked the audio: '+(e&&e.name||'');f(false)});guard(()=>f(true),180000)})}
 function speakBrowser(text){return new Promise(res=>{if(!synth){setTimeout(res,Math.min(12000,text.length*60));return}
  if(synth.speaking||synth.pending)synth.cancel();synth.resume();
- const u=new SpeechSynthesisUtterance(text);const v=voices.find(x=>x.name===set.voice);if(v){u.voice=v;u.lang=v.lang}u.rate=+set.rate||1;u.pitch=isMale(v)?.9:.6;
+ const u=new SpeechSynthesisUtterance(text);const v=voices.find(x=>x.name===set.voice);if(v){u.voice=v;u.lang=v.lang}const hy=hypeMode();u.rate=(+set.rate||1)*(hy?1.12:1);u.pitch=hy?.8:.95;
  let fin=false;const f=()=>{if(!fin){fin=true;voiceEnd=null;res()}};voiceEnd=f;u.onend=f;u.onerror=f;guard(f,text.length*110+5000);
  /* Chrome on Android drops a line spoken in the same moment as cancel, so give it a beat */
  setTimeout(()=>{synth.speak(u);setTimeout(()=>{if(synth.paused)synth.resume()},250)},60)})}
 let mode='bed',paused=false,speaking=false;
 async function say(text){if(paused||!text)return;
  if(speaking)stopVoice();voicePaused=false;
- speaking=true;$('host').classList.add('on');duck(true);
+ speaking=true;$('host').classList.add('on');duck(true);voiceBadge();
  try{
   let done=false;
   if(elKey&&Date.now()>elDown){try{await playBlob(await elClip(text));done=true;elNote=''}catch(e){
    const m=String(e.message||e);lastVoiceErr=m;elNote=m==='play'?'The phone blocked the voice audio.':/401|invalid|api_key/i.test(m)?'ElevenLabs key was not accepted.':/quota|credits|limit/i.test(m)?'ElevenLabs credits are used up for this month.':(e instanceof TypeError?'ElevenLabs was blocked by the browser.':'ElevenLabs said no ('+m.slice(0,120)+').');
    elDown=Date.now()+(/quota|credits|limit|401/.test(m)?6*3600e3:5*60e3);toast(elNote+' Using the backup voice.')}}
-  if(!done)await speakBrowser(text);
+  if(!done){usingPhone=true;voiceBadge();await speakBrowser(text)}else{usingPhone=false;voiceBadge()}
  }finally{speaking=false;$('host').classList.remove('on');if(mode!=='clip')duck(false);if(!paused&&bed&&bed.getPlayerState&&bed.getPlayerState()!==1&&mode!=='clip')bed.playVideo()}}
 
 /* Graphics */
@@ -393,7 +455,7 @@ let rollI=0,briefLine=0;
 function rollItem(){
  const k=segKey(),p=plan(),speak=Math.random()<p.voice;const items=[];
  items.push(()=>{const q=rand(QUOTES);showCard('Quote of the hour','"'+q[0]+'"',q[1],14000,speak?q[0]+' '+q[1]+'.':'')});
- items.push(()=>{const l=rand(FY);showCard('Future You says',l,'',12000,speak?l:'')});
+ items.push(()=>{const l=coachLine();showCard(hypeMode()?'Future You, drill mode':'Future You says',l,'',hypeMode()?9000:12000,speak||hypeMode()?l:'')});
  if(heads.length)items.push(()=>{const i=Math.floor(Math.random()*heads.length),h=heads[i];showCard('Headline',h.t,h.src,13000,'',{head:i})});
  if(brief){const B={brief:true};
   const nx=nextEvent();if(nx)items.push(()=>showCard('Coming up',nx.title,nx.when+(nx.where?' · '+nx.where:''),10000,'',B));
@@ -431,6 +493,11 @@ let lastT=0;function crawlStep(t){const dt=lastT?Math.min(100,t-lastT):16;lastT=
 
 /* Updates: headlines and weather */
 const plain=h=>{try{return (new DOMParser().parseFromString(String(h),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return ''}};
+let feedClips=load('fy.feedClips',[]);
+async function getFeedClips(){const last=+localStorage.getItem('fy.feedAt')||0;if(Date.now()-last<6*3600e3&&feedClips.length)return;const out=[];
+ for(const [cid,name,moods] of CHANNELS){try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://www.youtube.com/feeds/videos.xml?channel_id='+cid));const j=await r.json();
+  (j.items||[]).slice(0,6).forEach(i=>{const id=vid(i.link||i.guid||'');if(id)out.push({key:'f'+id,id,title:String(i.title||name).slice(0,90),moods,src:name,feed:true,pub:i.pubDate||'',maxSec:240,plays:0,liked:false})})}catch(e){}}
+ if(out.length){const old=new Map(feedClips.map(c=>[c.id,c]));feedClips=out.map(c=>old.has(c.id)?{...c,plays:old.get(c.id).plays||0,lastAt:old.get(c.id).lastAt}:c);save('fy.feedClips',feedClips);localStorage.setItem('fy.feedAt',Date.now())}}
 async function getHeads(){const feeds=String(set.feeds||'').split(/\s+/).filter(u=>/^https:\/\//.test(u));const out=[];
  for(const f of feeds){try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));const j=await r.json();const src=(j.feed&&j.feed.title)||'News';(j.items||[]).slice(0,8).forEach(i=>i.title&&out.push({t:String(i.title).trim(),src:String(src),link:/^https?:\/\//.test(i.link||'')?String(i.link):'',desc:plain(i.description||i.content||'').slice(0,700),date:i.pubDate||''}))}catch(e){}}
  if(out.length)heads=out.sort(()=>Math.random()-.5)}
@@ -447,24 +514,25 @@ const vid=u=>{u=String(u||'').trim();if(/^[\w-]{11}$/.test(u))return u;const m=u
 let bed=null,clip=null,history=[],ducked=false,bedTry=0;
 function duck(on){ducked=on;if(bed&&bed.setVolume)bed.setVolume(on?Math.round(set.bedVol*.2):set.bedVol)}
 function initPlayers(){
- bed=new YT.Player('bed',{videoId:vid(set.bed)||LOFI[0],playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,disablekb:1,iv_load_policy:3,origin:location.origin},
+ musicList=wantMusic();bed=new YT.Player('bed',{videoId:musicList[0],playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,disablekb:1,iv_load_policy:3,origin:location.origin},
   events:{onReady:e=>{e.target.setVolume(set.bedVol);if(started){e.target.unMute();e.target.playVideo()}},onStateChange:e=>{if(e.data===0)e.target.playVideo();if(e.data===1){$('musicTap').classList.add('hide');if(document.body.classList.contains('tapVideo')){try{e.target.unMute()}catch(x){}document.body.classList.remove('tapVideo');$('tapHint').classList.add('hide')}}},
-   onError:ev=>{musicErr='YouTube error '+ev.data+({2:' (bad video id)',5:' (player problem)',100:' (video gone)',101:' (owner blocks embedding)',150:' (owner blocks embedding)'}[ev.data]||'');const cur=vid(set.bed);const i=LOFI.indexOf(cur);bedTry++;if(bedTry<=LOFI.length){const n=LOFI[(i+bedTry)%LOFI.length];toast('That music stream is down, switching');bed.loadVideoById(n)}}}});
+   onError:ev=>{musicErr='YouTube error '+ev.data+({2:' (bad video id)',5:' (player problem)',100:' (video gone)',101:' (owner blocks embedding)',150:' (owner blocks embedding)'}[ev.data]||'');bedTry++;const L=[...musicList,...LOFI.filter(x=>!musicList.includes(x))];if(bedTry<L.length){toast('That music stream is down, switching');bed.loadVideoById(L[bedTry])}}}});
  clip=new YT.Player('clip',{playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin},
   events:{onStateChange:e=>{if(e.data===0&&mode==='clip')endClip()},onError:()=>{if(mode==='clip'){toast('That clip can\'t play here, skipping');endClip()}}}});
 }
 window.__ytInit=()=>{if(!bed)initPlayers()};
-function pickClip(moods){let pool=clips.filter(c=>c.moods.some(m=>moods.includes(m)));if(!pool.length)return null;
- const fresh=pool.filter(c=>!history.slice(-4).includes(c.key));if(fresh.length)pool=fresh;
- const w=pool.map(c=>c.liked?3:1),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0]}
+function pickClip(moods){let pool=[...clips,...feedClips].filter(c=>c.moods.some(m=>moods.includes(m)));if(!pool.length)return null;
+ const fresh=pool.filter(c=>!history.slice(-6).includes(c.key));if(fresh.length)pool=fresh;
+ const now=Date.now();const w=pool.map(c=>{let x=c.liked?3:1;if(c.feed&&c.pub&&now-new Date(c.pub.replace(' ','T')+'Z')<4*864e5)x*=2.5;if(!c.plays)x*=1.8;if(c.lastAt&&now-c.lastAt<20*3600e3)x*=.15;return x}),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0]}
 async function nextClip(){if(paused||mode!=='bed'||cardBusy)return;const p=plan();const c=pickClip(p.moods);if(!c||!clip){schedule();return}
  mode='busy';$('l3').classList.remove('on');
- if(Math.random()<p.voice)await say(rand(["Here's one for you.","Watch this one.","Lock in for this.","Quick break. You'll like this."]));
+ if(hypeMode())await say(rand(["Eyes up! Watch this and get fired up!","Lock in. This one's for you. Then go!","Listen to this. Then get to work!"]));
+ else if(Math.random()<p.voice)await say(rand(["Here's one for you.","Watch this one.","Lock in for this.","Quick break. You'll like this."]));
  playClip(c)}
-function playClip(c){mode='clip';current=c;history.push(c.key);c.plays=(c.plays||0)+1;save('fy.clips',clips);duck(true);
+let clipCap=null;function playClip(c){mode='clip';current=c;history.push(c.key);c.plays=(c.plays||0)+1;c.lastAt=Date.now();save('fy.clips',clips);save('fy.feedClips',feedClips);duck(true);clearTimeout(clipCap);if(c.maxSec)clipCap=setTimeout(()=>{if(current===c)endClip()},c.maxSec*1000);
  document.body.classList.add('clipOn');$('card').classList.remove('on');$('like').classList.toggle('liked',!!c.liked);clip.loadVideoById(c.id);
- setTimeout(()=>{if(current===c){lower((c.moods[0]||'clip').replace(/^./,x=>x.toUpperCase()),c.title,'Up now on Future You');setTimeout(()=>{if(current===c)$('l3').classList.remove('on')},9000)}},1500)}
-function endClip(){if(clip&&clip.stopVideo)clip.stopVideo();document.body.classList.remove('clipOn');current=null;mode='bed';duck(false);$('like').classList.remove('liked');schedule();nextCard=Date.now()+4000;lower()}
+ setTimeout(()=>{if(current===c){lower((c.moods[0]||'clip').replace(/^./,x=>x.toUpperCase()),c.title,(c.src?'From '+c.src:'Up now on Future You'));setTimeout(()=>{if(current===c)$('l3').classList.remove('on')},9000)}},1500)}
+function endClip(){clearTimeout(clipCap);if(clip&&clip.stopVideo)clip.stopVideo();document.body.classList.remove('clipOn');current=null;mode='bed';duck(false);$('like').classList.remove('liked');schedule();nextCard=Date.now()+4000;lower()}
 function schedule(){const p=plan();nextAt=Date.now()+between(p.gap[0],p.gap[1])*60000}
 
 /* Main clock */
@@ -472,7 +540,7 @@ let lastSeg='',started=false,startedAt=0;
 function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const k=segKey();document.documentElement.dataset.seg=k;
  if(!started)return;
- if(k!==lastSeg){lastSeg=k;if(mode==='bed'&&!cardBusy){schedule();showCard(SEGS[k].name,'Now on Future You',k==='night'?'Lo-fi all night, with a short clip now and then':'',9000,k==='night'?'':fill(rand(OPEN)))}}
+ if(k!==lastSeg){lastSeg=k;syncMusic();if(mode==='bed'&&!cardBusy){schedule();showCard(SEGS[k].name,'Now on Future You',k==='night'?'Lo-fi all night, with a short clip now and then':'',9000,k==='night'?'':fill(rand(OPEN)))}}
  if(d.getMinutes()%20===0&&d.getSeconds()===5){getHeads().then(buildCrawl);getWx();getBrief().then(buildCrawl)}
  if(!paused&&brief&&brief.date===today()&&k!=='night'&&localStorage.getItem('fy.briefDay')!==today()&&mode==='bed'&&!cardBusy&&!briefPlaying&&Date.now()>startedAt+15000){playBrief();return}
  if(paused)return;
@@ -533,7 +601,7 @@ $('briefBtn').onclick=()=>{unlockAudio();hideCtl();openBrief()};
 
 /* Mood dial */
 function renderMoods(){$('moods').innerHTML=['auto',...MOODS].map(m=>'<button data-m="'+m+'" aria-pressed="'+(set.mood===m)+'">'+(m==='auto'?'Auto':m[0].toUpperCase()+m.slice(1))+'</button>').join('')}
-$('moods').onclick=e=>{const b=e.target.closest('button');if(!b)return;set.mood=b.dataset.m;save('fy.settings',set);renderMoods();if(started&&mode==='bed')nextAt=Date.now()+6000;toast(set.mood==='auto'?'Back to the schedule':'Mood: '+set.mood)};
+$('moods').onclick=e=>{const b=e.target.closest('button');if(!b)return;set.mood=b.dataset.m;save('fy.settings',set);renderMoods();if(started&&mode==='bed')nextAt=Date.now()+6000;syncMusic();toast(set.mood==='auto'?'Back to the schedule':'Mood: '+set.mood+(MOOD_MUSIC_NAME[set.mood]?' · '+MOOD_MUSIC_NAME[set.mood]+' on':''));if(set.mood==='hype'&&started)setTimeout(()=>say(rand(DRILL)),800)};
 
 /* Check-in */
 function streak(){let s=0;const d=new Date();if(!checkins[ymd(d)])d.setDate(d.getDate()-1);while(checkins[ymd(d)]&&s<999){s++;d.setDate(d.getDate()-1)}return s}
@@ -557,7 +625,7 @@ $('addForm').onsubmit=e=>{e.preventDefault();const id=vid($('aUrl').value);if(!i
  clips.unshift({key:'c'+Date.now(),id,title:$('aTitle').value.trim()||'Clip '+id,moods:moods.length?moods:['hype'],liked:false,plays:0});save('fy.clips',clips);e.target.reset();renderClips();toast('Clip added')};
 $('saveSet').onclick=()=>{const nb=$('sBed').value.trim();if(vid(nb)&&nb!==set.bed){set.bed=nb;if(bed&&bed.loadVideoById)bed.loadVideoById(vid(nb))}
  const oldCity=set.city,oldFeeds=set.feeds;set.city=$('sCity').value.trim();set.feeds=$('sFeeds').value.trim();set.count=$('sCount').value.trim();
- const nk=$('sElKey').value.trim();if(nk!==elKey){elKey=nk;elDown=0;elNote='';nk?localStorage.setItem('fy.elkey',nk):localStorage.removeItem('fy.elkey')}set.elVoice=$('sElVoice').value||set.elVoice;set.voice=$('sVoice').value;set.voicePicked=true;set.rate=+$('sRate').value;set.bedVol=+$('sVol').value;duck(ducked);
+ const nk=$('sElKey').value.trim();if(nk!==elKey){elKey=nk;elDown=0;elNote='';nk?localStorage.setItem('fy.elkey',nk):localStorage.removeItem('fy.elkey')}usingPhone=!elKey;voiceBadge();set.elVoice=$('sElVoice').value||set.elVoice;set.voice=$('sVoice').value;set.voicePicked=true;set.rate=+$('sRate').value;set.bedVol=+$('sVol').value;duck(ducked);
  save('fy.settings',set);if(set.city!==oldCity)getWx().then(buildCrawl);if(set.feeds!==oldFeeds)getHeads().then(buildCrawl);buildCrawl();toast('Saved')};
 $('testVoice').onclick=()=>{unlockAudio();set.voice=$('sVoice').value;set.rate=+$('sRate').value;const nk=$('sElKey').value.trim();if(nk!==elKey){elKey=nk;elDown=0;nk?localStorage.setItem('fy.elkey',nk):localStorage.removeItem('fy.elkey')}set.elVoice=$('sElVoice').value||set.elVoice;elDown=0;elNote='';lastVoiceErr='';$('elStatus').textContent='Testing...';say("It's me, the man you want to be. I'll see you on the other side.").then(()=>{$('elStatus').textContent=!elKey?'No key, so that was the phone voice.':elNote?elNote+' Details: '+lastVoiceErr.slice(0,200):'That was the real ElevenLabs voice. It works.'})};
 $('copyX').onclick=async()=>{try{await navigator.clipboard.writeText($('xfer').value);toast('Copied')}catch(e){$('xfer').select();toast('Select and copy the code')}};
@@ -572,15 +640,21 @@ $('playPause').onclick=()=>{paused=!paused;$('playPause').textContent=paused?'Pl
  if(paused){bed&&bed.pauseVideo&&bed.pauseVideo();mode==='clip'&&clip.pauseVideo();synth&&synth.cancel()}else{startMusic();mode==='clip'&&clip.playVideo()}};
 $('skip').onclick=()=>{if(mode==='clip')endClip();else if(mode==='bed'){nextAt=0}};
 $('like').onclick=()=>{if(!current){toast('Like works while a clip is playing');return}current.liked=!current.liked;save('fy.clips',clips);$('like').classList.toggle('liked',current.liked);toast(current.liked?'Saved to favorites':'Removed from favorites')};
+function motivateMe(){unlockAudio();hideCtl();if(paused){toast('Press Play first');return}if(!clip||!clip.loadVideoById){toast('Videos are still loading');return}
+ const c=pickClip(['hype']);if(!c){toast('No hype clips yet');return}
+ if(mode==='clip'&&clip.stopVideo)clip.stopVideo();$('card').classList.remove('on');cardBusy=false;mode='busy';
+ const line=hypeMode()?rand(DRILL):rand(["You want it? Watch this. Then go get it.","Here it is. Lock in.","Instant fuel. Let's go."]);say(line).then(()=>playClip(c))}
+$('hypeBtn').onclick=motivateMe;$('hypeNow').onclick=motivateMe;
+$('vBadge').onclick=()=>{renderLib();$('lib').showModal();setTimeout(()=>$('sElKey').scrollIntoView({block:'center'}),100)};
 $('talkNow').onclick=()=>{unlockAudio();hideCtl();if(paused){toast('Press Play first');return}
- const pool=[...FY];if(one())pool.push("Your one thing today: "+one()+". Go get it.");const nx=nextEvent();if(nx)pool.push('Next up: '+nx.title+', '+nx.when+'. Show up ready.');const l=rand(pool);
+ const pool=hypeMode()?[...DRILL]:[...FY];if(one())pool.push("Your one thing today: "+one()+". Go get it.");const nx=nextEvent();if(nx)pool.push('Next up: '+nx.title+', '+nx.when+'. Show up ready.');const l=rand(pool);
  if(mode==='bed'&&!cardBusy)showCard('Future You says',l,'',8000,l);else{lower('Future You',l,'On the line');say(l).then(()=>{if(mode==='clip')$('l3').classList.remove('on')})}};
 $('fsBtn').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})};
 let ctlT;const hideCtl=()=>{clearTimeout(ctlT);document.body.classList.remove('showCtl')};
 const showCtl=()=>{document.body.classList.add('showCtl');clearTimeout(ctlT);ctlT=setTimeout(hideCtl,12000)};
 $('menuBtn').onclick=()=>{document.body.classList.contains('showCtl')?hideCtl():showCtl()};
 $('hideCtl').onclick=hideCtl;
-$('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!['hideCtl','talkNow','briefBtn','newsBtn','libBtn','checkBtn'].includes(b.id))showCtl()});
+$('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!['hideCtl','talkNow','briefBtn','newsBtn','libBtn','checkBtn','hypeNow'].includes(b.id))showCtl()});
 document.addEventListener('keydown',e=>{if(!started||e.target.closest('dialog'))return;if(e.key==='Escape')hideCtl()});
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
@@ -598,7 +672,7 @@ $('tuneIn').onclick=()=>{unlockAudio();started=true;startedAt=Date.now();$('star
  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
  setTimeout(()=>showCard(SEGS[k].name,"You're watching Future You",new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),10000,k==='night'?'':fill(rand(OPEN))),1500)};
 
-renderMoods();buildCrawl();requestAnimationFrame(crawlStep);getHeads().then(buildCrawl);getWx().then(buildCrawl);getBrief().then(buildCrawl);tick();setInterval(tick,1000);
+renderMoods();buildCrawl();requestAnimationFrame(crawlStep);getHeads().then(buildCrawl);getWx().then(buildCrawl);getBrief().then(buildCrawl);getFeedClips();setInterval(getFeedClips,3600e3);voiceBadge();tick();setInterval(tick,1000);
 }
 </script>
 </body>
