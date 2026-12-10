@@ -289,10 +289,12 @@ const CHANNELS=[
  ['UChxQC64ox3svsNl5ZuC_1_Q','1 Minute Motivation',['hype']],['UCsXVk37bltHxD1rDPwtNM8Q','Kurzgesagt',['learning','calm']],
  ['UCAuUUnT6oDeKwE6v1NGQxug','TED',['learning']],['UCRijo3ddMTht_IHyNSNXpNQ','Dude Perfect',['funny']]
 ];
-const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=rFZHOHl-L8A',bedVol:45,voice:'',elVoice:'nPczCjzI2devNBz1zQrb',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml',count:''};
+const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=rFZHOHl-L8A',bedVol:45,voice:'',elVoice:'nPczCjzI2devNBz1zQrb',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml\nhttps://www.fox17online.com/news/local-news/grand-rapids.rss\nhttps://www.wzzm13.com/feeds/syndication/rss/news\nhttps://www.bridgemi.com/rss.xml\nhttps://www.wlns.com/news/michigan/feed/',count:''};
 let clips=load('fy.clips',null);if(!Array.isArray(clips)){clips=SEED.map((c,i)=>({...c,key:'s'+i,liked:false,plays:0}))}
 if(!load('fy.seed2',false)){const have=new Set(clips.map(c=>c.id));SEED2.forEach((c,i)=>{if(!have.has(c.id))clips.push({...c,key:'m'+i,liked:false,plays:0})});save('fy.seed2',true)}save('fy.clips',clips);
 let set={...DEFAULT_SET,...load('fy.settings',{})};if(/jfKfPfyJRdk/.test(set.bed)){set.bed=DEFAULT_SET.bed;save('fy.settings',set)} /* old Lofi Girl stream ended */delete set.brief;if(typeof set.feeds!=='string')set.feeds=DEFAULT_SET.feeds;
+/* Grand Rapids and Michigan news, added once to saved feed lists */
+if(!localStorage.getItem('fy.local1')){const L='https://www.fox17online.com/news/local-news/grand-rapids.rss\nhttps://www.wzzm13.com/feeds/syndication/rss/news\nhttps://www.bridgemi.com/rss.xml\nhttps://www.wlns.com/news/michigan/feed/'.split('\n');set.feeds=[...String(set.feeds).split(/\s+/).filter(Boolean),...L.filter(u=>!set.feeds.includes(u))].join('\n');localStorage.setItem('fy.local1','1');save('fy.settings',set)}
 let checkins=load('fy.checkins',{});
 
 /* Dayparts */
