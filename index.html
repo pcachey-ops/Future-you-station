@@ -64,7 +64,9 @@ input,select,textarea{background:#0b0a09;border:1px solid #2b2825;border-radius:
 .crawl .track{flex:1;overflow:hidden;height:100%;position:relative}
 .crawl .run{position:absolute;top:50%;left:0;transform:translate(0,-50%);white-space:nowrap;font:500 clamp(15px,1.5vw,21px) Inter,sans-serif;will-change:transform}
 .crawl .run b{color:var(--acc2);font-weight:600;margin:0 .9em}
-.ctl{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw;opacity:0;transition:opacity .4s;pointer-events:none}
+.ctl{position:absolute;left:50%;bottom:calc(clamp(40px,5.2vh,56px) + 12px);transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(92vw,860px);padding:14px;border-radius:18px;background:rgba(8,8,10,.9);border:1px solid rgba(255,255,255,.12);opacity:0;transition:opacity .3s;pointer-events:none;z-index:5}
+.menu{position:absolute;top:50%;right:clamp(10px,2vw,28px);transform:translateY(-50%);width:48px;height:48px;padding:0;border-radius:50%;font-size:20px;opacity:.55;z-index:6}
+.menu:hover,.showCtl .menu{opacity:1}
 .showCtl .ctl{opacity:1;pointer-events:auto}
 .ctl .moods{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%}
 .ctl .moods button{border-radius:999px}
@@ -113,13 +115,13 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="vignette"></div>
  <div class="card" id="card"><div class="in"><div class="eyebrow" id="cEye">Quote of the hour</div><p class="big" id="cBig"></p><div class="by" id="cBy"></div></div></div>
  <div class="bug"><div class="logo">Future <span>You</span></div><div class="live"><i></i>LIVE</div></div>
- <div class="corner"><div class="clock" id="clock">--:--</div><div class="wx" id="wx"></div></div>
+ <button id="menuBtn" class="menu" aria-label="Controls">☰</button><div class="corner"><div class="clock" id="clock">--:--</div><div class="wx" id="wx"></div></div>
  <div class="l3" id="l3"><div class="k" id="l3k">Now</div><div class="b"><div class="t" id="l3t"></div><div class="s" id="l3s"></div></div></div>
  <div class="host" id="host"><div class="n">Future You, on the line</div><div class="orb"></div></div>
  <div class="crawl"><div class="lab">Updates</div><div class="track"><div class="run" id="run"></div></div></div>
  <div class="ctl" id="ctl">
-  <button id="playPause">Pause</button><button id="skip">Skip</button><button id="like">♥ Like</button>
-  <button id="talkNow">Talk to me</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button><button id="hideCtl">✕ Hide</button>
+  <button id="hideCtl" class="acc">✕ Close</button><button id="playPause">Pause</button><button id="skip">Skip</button><button id="like">♥ Like</button>
+  <button id="talkNow">Talk to me</button><button id="checkBtn">Check in</button><button id="libBtn">Clips & settings</button><button id="fsBtn">Full screen</button>
   <div class="moods" id="moods" role="group" aria-label="Mood dial"></div>
  </div>
 </div>
@@ -392,12 +394,11 @@ $('like').onclick=()=>{if(!current){toast('Like works while a clip is playing');
 $('talkNow').onclick=()=>{const l=rand(FY);if(mode==='bed'&&!cardBusy)showCard('Future You says',l,'',12000,l);else say(l)};
 $('fsBtn').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})};
 let ctlT;const hideCtl=()=>{clearTimeout(ctlT);document.body.classList.remove('showCtl')};
-const showCtl=()=>{document.body.classList.add('showCtl');clearTimeout(ctlT);ctlT=setTimeout(hideCtl,4000)};
-$('hideCtl').onclick=e=>{e.stopPropagation();hideCtl()};
-document.addEventListener('pointerdown',e=>{if(!started||e.target.closest('dialog'))return;if(e.target.closest('.ctl button'))return showCtl();
- if(document.body.classList.contains('showCtl'))hideCtl();else showCtl()});
-document.addEventListener('mousemove',e=>{if(started&&e.pointerType!=='touch'&&!matchMedia('(hover:none)').matches)showCtl()});
-document.addEventListener('keydown',e=>{if(!started)return;if(e.key==='Escape')hideCtl();else showCtl()});
+const showCtl=()=>{document.body.classList.add('showCtl');clearTimeout(ctlT);ctlT=setTimeout(hideCtl,12000)};
+$('menuBtn').onclick=()=>{document.body.classList.contains('showCtl')?hideCtl():showCtl()};
+$('hideCtl').onclick=hideCtl;
+$('ctl').addEventListener('click',e=>{if(e.target.closest('button')&&e.target.id!=='hideCtl')showCtl()});
+document.addEventListener('keydown',e=>{if(!started||e.target.closest('dialog'))return;if(e.key==='Escape')hideCtl()});
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
 async function keepAwake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
