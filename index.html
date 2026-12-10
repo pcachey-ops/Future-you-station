@@ -84,6 +84,7 @@ input,select,textarea{background:#0b0a09;border:1px solid #2b2825;border-radius:
 .start p{color:var(--dim);max-width:540px;margin:0 auto 26px;font-size:18px}
 .start button{font-size:20px;min-height:60px;padding:0 40px;border-radius:999px}
 .hide{display:none!important}
+.tapVideo #bedWrap{z-index:4}.tapVideo #bedWrap iframe{pointer-events:auto}.tapVideo .card{display:none}
 dialog{background:#141210;color:var(--ink);border:1px solid #2b2825;border-radius:18px;padding:0;width:min(760px,94vw);max-height:90vh}
 dialog::backdrop{background:rgba(0,0,0,.7)}
 .dlg{padding:22px;overflow:auto;max-height:90vh}
@@ -127,6 +128,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="card" id="card"><div class="in"><div class="eyebrow" id="cEye">Quote of the hour</div><p class="big" id="cBig"></p><div class="by" id="cBy"></div><div class="tapHint hide" id="cHint">Tap to read the story</div></div></div>
  <div class="bug"><div class="logo">Future <span>You</span></div><div class="live"><i></i>LIVE</div></div>
  <button id="musicTap" class="acc hide" style="position:absolute;left:50%;top:42%;transform:translateX(-50%);z-index:7;font-size:18px;min-height:56px;border-radius:999px">♪ Tap to start the music</button>
+ <div id="tapHint" class="hide" style="position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:7;background:var(--acc);color:#120b06;padding:10px 18px;border-radius:999px;font-weight:600;text-align:center;max-width:90vw">Your phone wants one tap on the video to play music. Tap the picture.</div>
  <button id="menuBtn" class="menu" aria-label="Controls">☰</button><div class="corner"><div class="clock" id="clock">--:--</div><div class="wx" id="wx"></div></div>
  <div class="l3" id="l3"><div class="k" id="l3k">Now</div><div class="b"><div class="t" id="l3t"></div><div class="s" id="l3s"></div></div></div>
  <div class="host" id="host"><div class="n">Future You, on the line</div><div class="orb"></div></div>
@@ -162,7 +164,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <h3 id="clipCount">Your clips</h3>
   <ul class="clips" id="clipList"></ul>
   <h3>Channel settings</h3>
-  <div class="field"><label for="sBed">Music channel (YouTube link)</label><input id="sBed"></div>
+  <div class="field"><label for="sBed">Music channel (YouTube link)</label><input id="sBed"><div class="status" id="mStatus"></div></div>
   <div class="field"><label for="sCity">Your city, for weather</label><input id="sCity" placeholder="e.g. Grand Rapids"></div>
   <div class="field"><label for="sFeeds">Headline feeds (RSS links, one per line)</label><textarea id="sFeeds" rows="3"></textarea></div>
   <div class="field"><label for="sCount">Countdown: a name and a date, e.g. Vacation 2027-03-15</label><input id="sCount"></div>
@@ -309,7 +311,7 @@ const fill=t=>{const d=new Date(),h=d.getHours();return t.replace('{day}',d.toLo
 
 /* Voice: ElevenLabs (real male voice, key kept on this device) with the phone's own voice as backup */
 const EL_VOICES=[['nPczCjzI2devNBz1zQrb','Brian: deep, warm, American'],['pNInz6obpgDQGcFmaJgB','Adam: firm, confident, American'],['TX3LPaxmHKxFdv7VOQHJ','Liam: young, energetic, American'],['IKne3meq5aSn9XLyUdCD','Charlie: hyped, Australian']];
-let elKey=localStorage.getItem('fy.elkey')||'',elDown=0,elNote='';
+let elKey=localStorage.getItem('fy.elkey')||'',elDown=0,elNote='',lastVoiceErr='';
 const synth=window.speechSynthesis;let voices=[];
 const MALE=/(Guy|Davis|Andrew|Christopher|Brian|Eric|Roger|Steffan|Aaron|Arthur|Evan|Nathan|Reed|Rocko|Tom|Daniel|Alex|Fred|Ralph|Gordon|Lee|Oliver|Rishi|Jacques|Male|Man)/i,FEMALE=/(Samantha|Karen|Moira|Tessa|Victoria|Allison|Ava|Susan|Zoe|Nicky|Kathy|Serena|Fiona|Martha|Catherine|Female|Aria|Jenny|Emma|Michelle|Libby|Sonia|Natasha|Zira|Hazel|Google US English|Google UK English Female|Woman)/i;
 const isMale=v=>v&&MALE.test(v.name)&&!FEMALE.test(v.name);
@@ -331,22 +333,27 @@ async function elClip(text){const voice=set.elVoice||EL_VOICES[0][0];const key='
  const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voice+'?output_format=mp3_44100_64',{method:'POST',headers:{'xi-api-key':elKey,'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify({text,model_id:'eleven_flash_v2_5',voice_settings:{stability:.45,similarity_boost:.8,style:.25}})});
  if(!r.ok){let m='';try{m=JSON.stringify(await r.json())}catch(e){}throw new Error(r.status+' '+m)}
  const blob=await r.blob();try{if(cache)await cache.put(key,new Response(blob,{headers:{'Content-Type':'audio/mpeg'}}))}catch(e){}return blob}
-function playBlob(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob);let fin=false;const f=ok=>{if(fin)return;fin=true;URL.revokeObjectURL(u);voiceEl.onended=voiceEl.onerror=null;ok?res():rej(new Error('play'))};
- voiceEl.onended=()=>f(true);voiceEl.onerror=()=>f(false);voiceEl.src=u;voiceEl.play().catch(()=>f(false));setTimeout(()=>f(true),90000)})}
+let voicePaused=false,voiceEnd=null;
+const guard=(fn,ms)=>{const t=()=>{voicePaused?setTimeout(t,2000):fn()};setTimeout(t,ms)};
+function pauseVoice(){voicePaused=true;voiceEl.pause();synth&&synth.pause()}
+function resumeVoice(){voicePaused=false;if(voiceEl.src&&!voiceEl.ended&&voiceEnd)voiceEl.play().catch(()=>{});synth&&synth.resume()}
+function stopVoice(){voicePaused=false;voiceEl.pause();synth&&synth.cancel();if(voiceEnd)voiceEnd()}
+function playBlob(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob);let fin=false;const f=ok=>{if(fin)return;fin=true;URL.revokeObjectURL(u);voiceEl.onended=voiceEl.onerror=null;voiceEnd=null;ok?res():rej(new Error('play'))};voiceEnd=()=>f(true);
+ voiceEl.onended=()=>f(true);voiceEl.onerror=()=>f(false);voiceEl.src=u;voiceEl.play().catch(e=>{lastVoiceErr='Phone blocked the audio: '+(e&&e.name||'');f(false)});guard(()=>f(true),180000)})}
 function speakBrowser(text){return new Promise(res=>{if(!synth){setTimeout(res,Math.min(12000,text.length*60));return}
  if(synth.speaking||synth.pending)synth.cancel();synth.resume();
  const u=new SpeechSynthesisUtterance(text);const v=voices.find(x=>x.name===set.voice);if(v){u.voice=v;u.lang=v.lang}u.rate=+set.rate||1;u.pitch=isMale(v)?.9:.6;
- let fin=false;const f=()=>{if(!fin){fin=true;res()}};u.onend=f;u.onerror=f;setTimeout(f,text.length*110+5000);
+ let fin=false;const f=()=>{if(!fin){fin=true;voiceEnd=null;res()}};voiceEnd=f;u.onend=f;u.onerror=f;guard(f,text.length*110+5000);
  /* Chrome on Android drops a line spoken in the same moment as cancel, so give it a beat */
  setTimeout(()=>{synth.speak(u);setTimeout(()=>{if(synth.paused)synth.resume()},250)},60)})}
 let mode='bed',paused=false,speaking=false;
 async function say(text){if(paused||!text)return;
- if(speaking){voiceEl.pause();synth&&synth.cancel()}
+ if(speaking)stopVoice();voicePaused=false;
  speaking=true;$('host').classList.add('on');duck(true);
  try{
   let done=false;
   if(elKey&&Date.now()>elDown){try{await playBlob(await elClip(text));done=true;elNote=''}catch(e){
-   const m=String(e.message||e);elNote=/401|invalid|api_key/i.test(m)?'ElevenLabs key was not accepted.':/quota|credits|limit/i.test(m)?'ElevenLabs credits are used up for this month.':'ElevenLabs could not be reached.';
+   const m=String(e.message||e);lastVoiceErr=m;elNote=m==='play'?'The phone blocked the voice audio.':/401|invalid|api_key/i.test(m)?'ElevenLabs key was not accepted.':/quota|credits|limit/i.test(m)?'ElevenLabs credits are used up for this month.':(e instanceof TypeError?'ElevenLabs was blocked by the browser.':'ElevenLabs said no ('+m.slice(0,120)+').');
    elDown=Date.now()+(/quota|credits|limit|401/.test(m)?6*3600e3:5*60e3);toast(elNote+' Using the backup voice.')}}
   if(!done)await speakBrowser(text);
  }finally{speaking=false;$('host').classList.remove('on');if(mode!=='clip')duck(false);if(!paused&&bed&&bed.getPlayerState&&bed.getPlayerState()!==1&&mode!=='clip')bed.playVideo()}}
@@ -411,8 +418,8 @@ let bed=null,clip=null,history=[],ducked=false,bedTry=0;
 function duck(on){ducked=on;if(bed&&bed.setVolume)bed.setVolume(on?Math.round(set.bedVol*.2):set.bedVol)}
 function initPlayers(){
  bed=new YT.Player('bed',{videoId:vid(set.bed)||LOFI[0],playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,disablekb:1,iv_load_policy:3,origin:location.origin},
-  events:{onReady:e=>{e.target.setVolume(set.bedVol);if(started){e.target.unMute();e.target.playVideo()}},onStateChange:e=>{if(e.data===0)e.target.playVideo();if(e.data===1)$('musicTap').classList.add('hide')},
-   onError:()=>{const cur=vid(set.bed);const i=LOFI.indexOf(cur);bedTry++;if(bedTry<=LOFI.length){const n=LOFI[(i+bedTry)%LOFI.length];toast('That music stream is down, switching');bed.loadVideoById(n)}}}});
+  events:{onReady:e=>{e.target.setVolume(set.bedVol);if(started){e.target.unMute();e.target.playVideo()}},onStateChange:e=>{if(e.data===0)e.target.playVideo();if(e.data===1){$('musicTap').classList.add('hide');if(document.body.classList.contains('tapVideo')){try{e.target.unMute()}catch(x){}document.body.classList.remove('tapVideo');$('tapHint').classList.add('hide')}}},
+   onError:ev=>{musicErr='YouTube error '+ev.data+({2:' (bad video id)',5:' (player problem)',100:' (video gone)',101:' (owner blocks embedding)',150:' (owner blocks embedding)'}[ev.data]||'');const cur=vid(set.bed);const i=LOFI.indexOf(cur);bedTry++;if(bedTry<=LOFI.length){const n=LOFI[(i+bedTry)%LOFI.length];toast('That music stream is down, switching');bed.loadVideoById(n)}}}});
  clip=new YT.Player('clip',{playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin},
   events:{onStateChange:e=>{if(e.data===0&&mode==='clip')endClip()},onError:()=>{if(mode==='clip'){toast('That clip can\'t play here, skipping');endClip()}}}});
 }
@@ -445,9 +452,15 @@ function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString([
 
 /* Headlines you can tap */
 function openNews(i){if(!heads.length){toast('Headlines are still loading');return}
- $('newsList').innerHTML=heads.map((h,j)=>'<details id="hd'+j+'"'+(j===i?' open':'')+'><summary>'+esc(h.t)+'</summary><div class="src">'+esc(h.src)+(h.date?' · '+esc(new Date(h.date.replace(' ','T')+'Z').toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})):'')+'</div><p class="desc">'+esc(h.desc||'No summary came with this story. Open it to read more.')+'</p><div class="row">'+(h.link?'<a href="'+esc(h.link)+'" target="_blank" rel="noopener">Read the full story ↗</a>':'')+'<button data-read="'+j+'">Read it to me</button></div></details>').join('');
+ $('newsList').innerHTML=heads.map((h,j)=>'<details id="hd'+j+'"'+(j===i?' open':'')+'><summary>'+esc(h.t)+'</summary><div class="src">'+esc(h.src)+(h.date?' · '+esc(new Date(h.date.replace(' ','T')+'Z').toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})):'')+'</div><p class="desc">'+esc(h.desc||'No summary came with this story. Open it to read more.')+'</p><div class="row">'+(h.link?'<a href="'+esc(h.link)+'" target="_blank" rel="noopener">Read the full story ↗</a>':'')+'<button data-read="'+j+'">Read it to me</button><button data-stop="'+j+'" class="hide">Stop</button></div></details>').join('');
  $('news').showModal();if(i!=null){const el=$('hd'+i);el&&el.scrollIntoView({block:'center'})}}
-$('newsList').onclick=e=>{const b=e.target.closest('button[data-read]');if(!b)return;const h=heads[+b.dataset.read];if(h){unlockAudio();say(h.t+'. '+(h.desc||''))}};
+let readingIdx=null;
+function readBtns(){$('newsList').querySelectorAll('button[data-read]').forEach(b=>{const on=+b.dataset.read===readingIdx;b.textContent=on?(voicePaused?'▶ Resume':'❚❚ Pause'):'Read it to me';b.nextElementSibling.classList.toggle('hide',!on)})}
+$('newsList').onclick=e=>{const st=e.target.closest('button[data-stop]');if(st){stopVoice();readingIdx=null;readBtns();return}
+ const b=e.target.closest('button[data-read]');if(!b)return;const j=+b.dataset.read,h=heads[j];if(!h)return;
+ if(readingIdx===j&&speaking){voicePaused?resumeVoice():pauseVoice();readBtns();return}
+ unlockAudio();readingIdx=j;voicePaused=false;const p=say(h.t+'. '+(h.desc||''));readBtns();p.then(()=>{if(readingIdx===j){readingIdx=null;readBtns()}})};
+$('news').addEventListener('close',()=>{if(readingIdx!=null){stopVoice();readingIdx=null}});
 $('newsClose').onclick=()=>$('news').close();
 $('newsBtn').onclick=()=>{hideCtl();openNews(null)};
 document.querySelector('.crawl .track').onclick=e=>{const sp=e.target.closest('[data-h]');openNews(sp?+sp.dataset.h:null)};
@@ -496,7 +509,7 @@ $('ciForm').onsubmit=e=>{e.preventDefault();checkins[today()]={win:$('ciWin').va
 
 /* Library */
 function renderLib(){$('aMoods').innerHTML=MOODS.map(m=>'<label><input type="checkbox" value="'+m+'">'+m+'</label>').join('');renderClips();
- $('sBed').value=set.bed;$('sCity').value=set.city;$('sFeeds').value=set.feeds;$('sCount').value=set.count;$('sElKey').value=elKey;$('sElVoice').innerHTML=EL_VOICES.map(v=>'<option value="'+v[0]+'">'+esc(v[1])+'</option>').join('');$('sElVoice').value=set.elVoice;$('elStatus').textContent=elKey?(elNote||'Real voice is on. Lines are saved on this device, so repeats cost no credits.'):'No key yet, so Future You uses the backup voice below.';$('sBKey').value='';$('bStatus').textContent=briefStatus();$('sRate').value=set.rate;$('sVol').value=set.bedVol;
+ $('sBed').value=set.bed;{let st='';try{st=bed&&bed.getPlayerState?({'-1':'loaded, not started',0:'ended',1:'playing',2:'paused',3:'buffering',5:'ready'}[bed.getPlayerState()]||bed.getPlayerState())+(bed.isMuted&&bed.isMuted()?', muted':''):'player not loaded'}catch(e){st='unknown'}$('mStatus').textContent='Music player: '+st+(musicErr?'. '+musicErr:'')}$('sCity').value=set.city;$('sFeeds').value=set.feeds;$('sCount').value=set.count;$('sElKey').value=elKey;$('sElVoice').innerHTML=EL_VOICES.map(v=>'<option value="'+v[0]+'">'+esc(v[1])+'</option>').join('');$('sElVoice').value=set.elVoice;$('elStatus').textContent=elKey?(elNote?elNote+(lastVoiceErr?' Details: '+lastVoiceErr.slice(0,200):''):'Key saved. Press Test voice to check it.'):'No key yet, so Future You uses the backup voice below.';$('sBKey').value='';$('bStatus').textContent=briefStatus();$('sRate').value=set.rate;$('sVol').value=set.bedVol;
  $('xfer').value=btoa(unescape(encodeURIComponent(JSON.stringify({clips,set:{city:set.city,feeds:set.feeds,count:set.count}}))))}
 function renderClips(){$('clipCount').textContent='Your clips ('+clips.length+')';
  $('clipList').innerHTML=clips.map(c=>'<li data-k="'+esc(c.key)+'"><div><div class="t">'+(c.liked?'♥ ':'')+esc(c.title)+'</div><div class="chips" style="margin-top:6px">'+MOODS.map(m=>'<label><input type="checkbox" data-mood="'+m+'"'+(c.moods.includes(m)?' checked':'')+'>'+m+'</label>').join('')+'</div></div><div class="row"><button data-a="play">Play</button><button data-a="del">Remove</button></div></li>').join('')||'<li>No clips yet. Add one above.</li>'}
@@ -511,7 +524,7 @@ $('saveSet').onclick=()=>{const nb=$('sBed').value.trim();if(vid(nb)&&nb!==set.b
  const oldCity=set.city,oldFeeds=set.feeds;set.city=$('sCity').value.trim();set.feeds=$('sFeeds').value.trim();set.count=$('sCount').value.trim();
  const nk=$('sElKey').value.trim();if(nk!==elKey){elKey=nk;elDown=0;elNote='';nk?localStorage.setItem('fy.elkey',nk):localStorage.removeItem('fy.elkey')}set.elVoice=$('sElVoice').value||set.elVoice;set.voice=$('sVoice').value;set.voicePicked=true;set.rate=+$('sRate').value;set.bedVol=+$('sVol').value;duck(ducked);
  save('fy.settings',set);if(set.city!==oldCity)getWx().then(buildCrawl);if(set.feeds!==oldFeeds)getHeads().then(buildCrawl);buildCrawl();toast('Saved')};
-$('testVoice').onclick=()=>{unlockAudio();set.voice=$('sVoice').value;set.rate=+$('sRate').value;const nk=$('sElKey').value.trim();if(nk!==elKey){elKey=nk;elDown=0;nk?localStorage.setItem('fy.elkey',nk):localStorage.removeItem('fy.elkey')}set.elVoice=$('sElVoice').value||set.elVoice;say("It's me, the man you want to be. I'll see you on the other side.")};
+$('testVoice').onclick=()=>{unlockAudio();set.voice=$('sVoice').value;set.rate=+$('sRate').value;const nk=$('sElKey').value.trim();if(nk!==elKey){elKey=nk;elDown=0;nk?localStorage.setItem('fy.elkey',nk):localStorage.removeItem('fy.elkey')}set.elVoice=$('sElVoice').value||set.elVoice;elDown=0;elNote='';lastVoiceErr='';$('elStatus').textContent='Testing...';say("It's me, the man you want to be. I'll see you on the other side.").then(()=>{$('elStatus').textContent=!elKey?'No key, so that was the phone voice.':elNote?elNote+' Details: '+lastVoiceErr.slice(0,200):'That was the real ElevenLabs voice. It works.'})};
 $('copyX').onclick=async()=>{try{await navigator.clipboard.writeText($('xfer').value);toast('Copied')}catch(e){$('xfer').select();toast('Select and copy the code')}};
 $('loadX').onclick=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('xfer').value.trim()))));if(!Array.isArray(d.clips))throw 0;
  clips=d.clips.filter(c=>c&&vid(c.id)).map(c=>({key:String(c.key||'c'+Math.random()),id:vid(c.id),title:String(c.title||'Clip'),moods:Array.isArray(c.moods)?c.moods.filter(m=>MOODS.includes(m)):['hype'],liked:!!c.liked,plays:+c.plays||0}));
@@ -536,12 +549,16 @@ $('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!
 document.addEventListener('keydown',e=>{if(!started||e.target.closest('dialog'))return;if(e.key==='Escape')hideCtl()});
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
-function startMusic(){try{if(bed&&bed.playVideo){bed.unMute();bed.setVolume(ducked?Math.round(set.bedVol*.2):set.bedVol);bed.playVideo()}}catch(e){}}
-$('musicTap').onclick=()=>{unlockAudio();startMusic();$('musicTap').classList.add('hide')};
+let musicErr='';
+function startMusic(){try{if(bed&&bed.playVideo){bed.mute();bed.playVideo();bed.setVolume(ducked?Math.round(set.bedVol*.2):set.bedVol);setTimeout(()=>{try{bed.unMute();bed.setVolume(ducked?Math.round(set.bedVol*.2):set.bedVol)}catch(e){}},700)}else musicErr='The YouTube player had not loaded yet.'}catch(e){musicErr=String(e)}}
+function musicOK(){try{return bed&&bed.getPlayerState&&bed.getPlayerState()===1&&!bed.isMuted()}catch(e){return false}}
+/* Last resort for phones that only let a tap on the video itself start sound */
+function needVideoTap(){document.body.classList.add('tapVideo');$('musicTap').classList.add('hide');$('tapHint').classList.remove('hide')}
+$('musicTap').onclick=()=>{unlockAudio();startMusic();$('musicTap').classList.add('hide');setTimeout(()=>{if(!musicOK())needVideoTap()},2500)};
 async function keepAwake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&started)keepAwake()});
 
-$('tuneIn').onclick=()=>{unlockAudio();started=true;startedAt=Date.now();$('start').classList.add('hide');keepAwake();if(YT_READY&&!bed)initPlayers();startMusic();setTimeout(()=>{if(!bed||!bed.getPlayerState||bed.getPlayerState()!==1)$('musicTap').classList.remove('hide')},6000);
+$('tuneIn').onclick=()=>{unlockAudio();started=true;startedAt=Date.now();$('start').classList.add('hide');keepAwake();if(YT_READY&&!bed)initPlayers();startMusic();setTimeout(()=>{if(!musicOK())$('musicTap').classList.remove('hide')},5000);
  const k=segKey();lastSeg=k;schedule();nextAt=Date.now()+between(70,110)*1000;nextCard=Date.now()+16000;
  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
  setTimeout(()=>showCard(SEGS[k].name,"You're watching Future You",new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),10000,k==='night'?'':fill(rand(OPEN))),1500)};
