@@ -536,10 +536,10 @@ function speakBrowser(text){return new Promise(res=>{if(!synth){setTimeout(res,M
  let fin=false;const f=()=>{if(!fin){fin=true;voiceEnd=null;res()}};voiceEnd=f;u.onend=f;u.onerror=f;guard(f,text.length*110+5000);
  /* Chrome on Android drops a line spoken in the same moment as cancel, so give it a beat */
  setTimeout(()=>{synth.speak(u);setTimeout(()=>{if(synth.paused)synth.resume()},250)},60)})}
-let mode='bed',paused=false,speaking=false;
+let mode='bed',paused=false,speaking=false,sayId=0;
 async function say(text){if(paused||!text)return;
- if(speaking)stopVoice();voicePaused=false;
- speaking=true;$('host').classList.add('on');duck(true);voiceBadge();
+ if(speaking)stopVoice();voicePaused=false;const my=++sayId;
+ speaking=true;$('host').classList.add('on');voiceHold(true);voiceBadge();
  try{
   let done=false;
   if(elKey&&Date.now()>elDown){try{let blob;try{blob=await elClip(text)}catch(e1){const m1=String(e1.message||e1);
@@ -549,7 +549,8 @@ async function say(text){if(paused||!text)return;
    const m=String(e.message||e);lastVoiceErr=m;elNote=m==='play'?'The phone blocked the voice audio.':/missing_permissions|permission/i.test(m)?'Your ElevenLabs key is missing the Text to Speech permission.':/unusual_activity|unusual/i.test(m)?'ElevenLabs blocked free use from this network (VPN or shared network).':/401|invalid|api_key/i.test(m)?'ElevenLabs key was not accepted.':/quota|credits|limit/i.test(m)?'ElevenLabs credits are used up for this month.':(e instanceof TypeError?'ElevenLabs was blocked by the browser.':'ElevenLabs said no ('+m.slice(0,120)+').');
    elDown=Date.now()+(/quota|credits|limit|401/.test(m)?6*3600e3:5*60e3);toast(elNote+' Using the backup voice.')}}
   if(!done){usingPhone=true;voiceBadge();await speakBrowser(text)}else{usingPhone=false;voiceBadge()}
- }finally{speaking=false;$('host').classList.remove('on');if(mode!=='clip')duck(false);if(!paused&&bed&&bed.getPlayerState&&bed.getPlayerState()!==1&&mode!=='clip')bed.playVideo()}}
+ }finally{if(my!==sayId)return;/* a newer line took over; it releases the hold */
+  speaking=false;$('host').classList.remove('on');voiceHold(false);if(!paused&&bed&&bed.getPlayerState&&bed.getPlayerState()!==1&&mode!=='clip')bed.playVideo()}}
 
 /* Graphics */
 let cardHead=null,cardBusy=false,current=null,nextAt=0,nextCard=0;
@@ -636,13 +637,28 @@ async function getWx(){const w=await where();if(!w)return;try{
 /* Players */
 const vid=u=>{u=String(u||'').trim();if(/^[\w-]{11}$/.test(u))return u;const m=u.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);return m?m[1]:null};
 let bed=null,clip=null,history=[],ducked=false,bedTry=0;
-function duck(on){ducked=on;if(bed&&bed.setVolume)bed.setVolume(on?Math.round(set.bedVol*.2):set.bedVol)}
+/* One place decides how loud the music bed is and whether a clip may play.
+   ducked = a clip is on (music low). voiceOn = Future You is talking (clip paused, music near silent).
+   iPhones and iPads ignore YouTube setVolume, so there the music is muted instead of lowered. */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let voiceOn=false,clipHeld=false,clipCapEnd=0,clipCapLeft=0;
+const bedLevel=()=>voiceOn?.06:ducked?.2:1;
+function applyBed(){if(!bed||!bed.setVolume)return;const f=bedLevel();try{bed.setVolume(Math.round(set.bedVol*f));if(IOS){if(f<1)bed.mute();else bed.unMute()}}catch(e){}}
+function duck(on){ducked=on;applyBed()}
+function holdClip(){if(!clip||!clip.pauseVideo)return;try{clip.pauseVideo()}catch(e){}clipHeld=true;if(clipCapEnd){clipCapLeft=Math.max(3000,clipCapEnd-Date.now());clearTimeout(clipCap);clipCapEnd=0}}
+/* Every spoken Future You line goes through say(), which calls this: on = pause the clip and hush the music, off = put both back */
+function voiceHold(on){
+ if(on){if(!voiceOn){voiceOn=true;if(mode==='clip'&&clip&&clip.getPlayerState){const st=clip.getPlayerState();if(st===1||st===3)holdClip()}}}
+ else if(voiceOn){voiceOn=false;
+  if(clipHeld){clipHeld=false;if(mode==='clip'&&current&&!paused){try{clip.playVideo()}catch(e){}if(clipCapLeft){const c=current;clipCapEnd=Date.now()+clipCapLeft;clipCap=setTimeout(()=>{if(current===c)endClip()},clipCapLeft)}}}
+  clipCapLeft=0}
+ applyBed()}
 function initPlayers(){
  musicList=wantMusic();bed=new YT.Player('bed',{videoId:musicList[0],playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,disablekb:1,iv_load_policy:3,origin:location.origin},
-  events:{onReady:e=>{e.target.setVolume(set.bedVol);if(started){e.target.unMute();e.target.playVideo()}},onStateChange:e=>{if(e.data===0)e.target.playVideo();if(e.data===1){$('musicTap').classList.add('hide');if(document.body.classList.contains('tapVideo')){try{e.target.unMute()}catch(x){}document.body.classList.remove('tapVideo');$('tapHint').classList.add('hide')}}},
+  events:{onReady:e=>{e.target.setVolume(set.bedVol);if(started){e.target.unMute();e.target.playVideo();applyBed()}},onStateChange:e=>{if(e.data===0)e.target.playVideo();if(e.data===1){$('musicTap').classList.add('hide');if(document.body.classList.contains('tapVideo')){try{e.target.unMute()}catch(x){}document.body.classList.remove('tapVideo');$('tapHint').classList.add('hide')}}},
    onError:ev=>{musicErr='YouTube error '+ev.data+({2:' (bad video id)',5:' (player problem)',100:' (video gone)',101:' (owner blocks embedding)',150:' (owner blocks embedding)'}[ev.data]||'');bedTry++;const L=[...musicList,...LOFI.filter(x=>!musicList.includes(x))];if(bedTry<L.length){toast('That music stream is down, switching');bed.loadVideoById(L[bedTry])}}}});
  clip=new YT.Player('clip',{playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin},
-  events:{onStateChange:e=>{if(e.data===0&&mode==='clip')endClip()},onError:()=>{if(mode==='clip'){toast('That clip can\'t play here, skipping');endClip()}}}});
+  events:{onStateChange:e=>{if(e.data===1&&voiceOn&&mode==='clip')holdClip();if(e.data===0&&mode==='clip')endClip()},onError:()=>{if(mode==='clip'){toast('That clip can\'t play here, skipping');endClip()}}}});
 }
 window.__ytInit=()=>{if(!bed)initPlayers()};
 function pickClip(moods){let pool=[...clips,...feedClips].filter(c=>!taste.blocked[c.id]&&c.moods.some(m=>moods.includes(m)));if(!pool.length)return null;
@@ -653,10 +669,10 @@ async function nextClip(){if(paused||mode!=='bed'||cardBusy||focus)return;const 
  if(hypeMode())await say(rand(["Eyes up! Watch this and get fired up!","Lock in. This one's for you. Then go!","Listen to this. Then get to work!"]));
  else if(Math.random()<p.voice)await say(rand(["Here's one for you.","Watch this one.","Lock in for this.","Quick break. You'll like this."]));
  playClip(c)}
-let clipCap=null;function playClip(c){mode='clip';current=c;history.push(c.key);c.plays=(c.plays||0)+1;c.lastAt=Date.now();save('fy.clips',clips);save('fy.feedClips',feedClips);duck(true);clearTimeout(clipCap);if(c.maxSec)clipCap=setTimeout(()=>{if(current===c)endClip()},c.maxSec*1000);
+let clipCap=null;function playClip(c){mode='clip';current=c;history.push(c.key);c.plays=(c.plays||0)+1;c.lastAt=Date.now();save('fy.clips',clips);save('fy.feedClips',feedClips);duck(true);clearTimeout(clipCap);clipCapEnd=0;clipHeld=false;if(c.maxSec){clipCapEnd=Date.now()+c.maxSec*1000;clipCap=setTimeout(()=>{if(current===c)endClip()},c.maxSec*1000)}
  document.body.classList.add('clipOn');$('card').classList.remove('on');$('like').classList.toggle('liked',!!c.liked);$('loveBtn').classList.toggle('liked',!!c.liked);clip.loadVideoById(c.id);
  setTimeout(()=>{if(current===c){lower((c.moods[0]||'clip').replace(/^./,x=>x.toUpperCase()),c.title,(c.src?'From '+c.src:'Up now on Future You'));setTimeout(()=>{if(current===c)$('l3').classList.remove('on')},9000)}},1500)}
-function endClip(){clearTimeout(clipCap);if(clip&&clip.stopVideo)clip.stopVideo();document.body.classList.remove('clipOn');current=null;mode='bed';duck(false);$('like').classList.remove('liked');schedule();nextCard=Date.now()+4000;lower()}
+function endClip(){clearTimeout(clipCap);clipCapEnd=0;clipHeld=false;if(clip&&clip.stopVideo)clip.stopVideo();document.body.classList.remove('clipOn');current=null;mode='bed';duck(false);$('like').classList.remove('liked');schedule();nextCard=Date.now()+4000;lower()}
 function schedule(){const p=plan();nextAt=Date.now()+between(p.gap[0],p.gap[1])*60000}
 
 /* Main clock */
@@ -902,7 +918,7 @@ document.addEventListener('keydown',e=>{if(!started||e.target.closest('dialog'))
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
 let musicErr='';
-function startMusic(){try{if(bed&&bed.playVideo){bed.mute();bed.playVideo();bed.setVolume(ducked?Math.round(set.bedVol*.2):set.bedVol);setTimeout(()=>{try{bed.unMute();bed.setVolume(ducked?Math.round(set.bedVol*.2):set.bedVol)}catch(e){}},700)}else musicErr='The YouTube player had not loaded yet.'}catch(e){musicErr=String(e)}}
+function startMusic(){try{if(bed&&bed.playVideo){bed.mute();bed.playVideo();applyBed();setTimeout(()=>{try{bed.unMute();applyBed()}catch(e){}},700)}else musicErr='The YouTube player had not loaded yet.'}catch(e){musicErr=String(e)}}
 function musicOK(){try{return bed&&bed.getPlayerState&&bed.getPlayerState()===1&&!bed.isMuted()}catch(e){return false}}
 /* Last resort for phones that only let a tap on the video itself start sound */
 function needVideoTap(){document.body.classList.add('tapVideo');$('musicTap').classList.add('hide');$('tapHint').classList.remove('hide')}
