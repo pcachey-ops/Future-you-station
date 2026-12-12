@@ -89,6 +89,11 @@ input,select,textarea{background:#0b0a09;border:1px solid #2b2825;border-radius:
 .ctl .moods button[aria-pressed=true]{background:var(--acc);color:#120b06;border-color:var(--acc)}
 .acc{background:var(--acc)!important;color:#120b06;border-color:var(--acc)!important;font-weight:600}
 .liked{color:var(--acc)}
+.todo{position:absolute;left:50%;top:clamp(14px,3vh,32px);transform:translateX(-50%);z-index:6;min-height:44px;padding:0 20px;border-radius:999px;background:var(--acc);color:#120b06;border-color:var(--acc);font:800 clamp(14px,1.4vw,19px) Archivo,sans-serif;box-shadow:0 0 0 0 var(--acc);animation:ping 2.4s ease-out infinite;white-space:nowrap}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 70%,transparent)}70%,100%{box-shadow:0 0 0 18px transparent}}
+#ciCarry button,.rowb button{margin:4px 6px 0 0}
+#ciCarry{color:var(--dim);margin:0 0 8px}
+@media (max-width:760px){.todo{top:clamp(62px,9vh,84px)}}
 .vote{display:none;font-size:22px;opacity:.9}.clipOn .vote{display:block}#loveBtn.liked{background:rgba(224,24,45,.85);color:#fff}
 .start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a1d14,#050505 70%);text-align:center;padding:24px}
 .start h1{font:900 clamp(44px,8vw,110px)/1 Archivo,sans-serif;margin:0 0 12px;letter-spacing:-.03em}
@@ -156,6 +161,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
  <div class="vignette"></div>
  <div class="card" id="card"><div class="in"><div class="eyebrow" id="cEye">Quote of the hour</div><p class="big" id="cBig"></p><div class="by" id="cBy"></div><div class="tapHint hide" id="cHint">Tap to read the story</div></div></div>
  <div class="bug"><div class="logo">Future <span>You</span></div><div class="live"><i></i>LIVE</div><button class="xp" id="xpChip" style="min-height:0" aria-label="My day"></button></div>
+ <button id="todo" class="todo hide"></button>
  <div class="ftimer hide" id="fTimer"><div class="fk">FOCUS</div><div class="ft" id="fLeft">25:00</div><div class="fw" id="fWhat"></div></div>
  <button id="musicTap" class="acc hide" style="position:absolute;left:50%;top:42%;transform:translateX(-50%);z-index:7;font-size:18px;min-height:56px;border-radius:999px">♪ Tap to start the music</button>
  <div id="tapHint" class="hide" style="position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:7;background:var(--acc);color:#120b06;padding:10px 18px;border-radius:999px;font-weight:600;text-align:center;max-width:90vw">Your phone wants one tap on the video to play music. Tap the picture.</div>
@@ -188,11 +194,23 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <div id="ciGoalsWrap"><h3>Goal progress</h3><div id="ciGoals"></div></div>
   <h3>Tomorrow's top three</h3>
   <p style="margin:0 0 8px">Future You opens the morning with these and follows up during the day.</p>
+  <div id="ciCarry"></div>
   <div class="field"><input id="ciT0" placeholder="1. Most important" aria-label="Tomorrow 1"></div>
   <div class="field"><input id="ciT1" placeholder="2." aria-label="Tomorrow 2"></div>
   <div class="field"><input id="ciT2" placeholder="3." aria-label="Tomorrow 3"></div>
   <div class="row"><button class="acc" type="submit">Check in</button></div>
  </form>
+</dialog>
+
+<dialog id="midDlg">
+ <div class="dlg">
+  <div class="row" style="justify-content:space-between"><h2>Midday check-in</h2><button id="midClose">Close</button></div>
+  <h3>Tick off what's done</h3>
+  <div class="checks" id="midTop"></div>
+  <h3>How's the day going?</h3>
+  <div class="row rowb" id="midHow"><button data-s="track" class="acc">On track</button><button data-s="behind">Behind</button><button data-s="stuck">Stuck</button></div>
+  <div class="field" style="margin-top:10px"><input id="midNote" placeholder="Anything in the way? (optional)" aria-label="What is in the way"></div>
+ </div>
 </dialog>
 
 <dialog id="dayDlg">
@@ -207,8 +225,10 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
    <div class="field"><input id="tp2" placeholder="3." aria-label="Today 3"></div>
    <button class="acc" type="submit">Save today's three</button>
   </form>
+  <div class="row hide" id="midRow" style="margin-top:8px"><button id="midOpen" class="acc">Midday check-in</button></div>
   <div class="row" style="margin-top:8px"><button id="editTop">Edit today's three</button><button id="dayFocus" class="acc">Focus 25</button></div>
   <h3>Your three big goals</h3>
+  <div id="goalReview" class="hide" style="margin-bottom:10px"><p style="margin:0 0 6px;color:var(--acc2)">New week. Are these still the goals?</p><div class="row"><button id="keepGoals" class="acc">Yes, keep them</button><button id="changeGoals">Change them</button></div></div>
   <div id="dayGoals"></div>
   <form id="goalForm" class="hide">
    <div class="field"><label for="g0">Goal 1</label><input id="g0" placeholder="e.g. Close 10 deals by June"><input id="gw0" placeholder="Why it matters to you" aria-label="Why goal 1 matters" style="margin-top:6px"></div>
@@ -353,14 +373,35 @@ const SEED2=[
  {id:"wnHW6o8WMas",title:"No excuses",moods:["hype"]},
  {id:"ERClHCOF14c",title:"Lion mentality",moods:["hype"]}
 ];
-const LOFI=['rFZHOHl-L8A','E2vONfzoyRI','JD-kMIpDfnY','7oHxpusmRfU'];
-/* Music for each mood: first one plays, the others are backups if a stream is down */
-const MOOD_MUSIC={hype:['Cwq3AFyV044','xf9Ejt4OmWQ','kAUVOHB3XYM'],calm:['rFZHOHl-L8A','JD-kMIpDfnY'],learning:['E2vONfzoyRI','DkXyEx0MMBE','rFZHOHl-L8A'],funny:['rFZHOHl-L8A','7oHxpusmRfU'],news:['rFZHOHl-L8A','E2vONfzoyRI'],night:['JD-kMIpDfnY','rFZHOHl-L8A']};
+/* Music: a big pool of 24/7 streams. Each day gets its own shuffle, and every daypart plays a different stream,
+   so the station sounds new every day. Streams played in the last two days go to the back of the line. */
+const M={
+ 'rFZHOHl-L8A':'Lofi Girl · lofi hip hop radio','7NOSDKb0HlU':'Chillhop · lofi hip hop radio','5yx6BWlEVcY':'Chillhop Radio','6SKjqnxOAso':'Chillhop · winter essentials',
+ 'uWzSqdcfPZw':'Steezy · lofi beats','blAFxjhg62k':'Steezy · coffee shop radio','3PFJ9SETS4M':'Lofi Girl · lofi house','4t4AQ15yj1M':'Lofi Girl · Christmas lofi',
+ '7oHxpusmRfU':'Lofi mix','E2vONfzoyRI':'Lofi Girl · jazz lofi','A8jDx9TLMQc':'Lofi Girl · relaxing jazz','DkXyEx0MMBE':'90s boom bap jazz hip hop',
+ '6Jsnem7i848':'Beats only · jazzhop','Oblb4xGO6k4':'Boom bap instrumentals','WsDyRAPFBC8':'Monstercat Silk · melodic house','UcrtmnGBUjM':'ChillYourMind · chill house',
+ '4xDzrJKXOOY':'Lofi Girl · synthwave','UedTcufyrHc':'Nightride · ChillSynth FM','Cwq3AFyV044':'Hospital Records · drum & bass','hjVqKrTZPGk':'LiquidHour · liquid drum & bass',
+ 'G-viwnGNpuY':'90s/00s jungle & drum & bass','xf9Ejt4OmWQ':'Drum & bass mix','kAUVOHB3XYM':'Drum & bass mix','JD-kMIpDfnY':'Lofi Girl · sleepy lofi','VAlMDl00mYY':'Lofi Girl · sleep lofi'};
+const LOFI=['rFZHOHl-L8A','7NOSDKb0HlU','5yx6BWlEVcY','6SKjqnxOAso','uWzSqdcfPZw','blAFxjhg62k','3PFJ9SETS4M','4t4AQ15yj1M','7oHxpusmRfU'];
+const JAZZ=['E2vONfzoyRI','A8jDx9TLMQc','DkXyEx0MMBE','6Jsnem7i848','Oblb4xGO6k4','blAFxjhg62k'];
+const UP=['3PFJ9SETS4M','WsDyRAPFBC8','UcrtmnGBUjM','4xDzrJKXOOY','UedTcufyrHc','5yx6BWlEVcY'];
+const SLEEP=['JD-kMIpDfnY','VAlMDl00mYY','UedTcufyrHc','4xDzrJKXOOY'];
+const DNB=['Cwq3AFyV044','hjVqKrTZPGk','G-viwnGNpuY','xf9Ejt4OmWQ','kAUVOHB3XYM'];
+const MOOD_MUSIC={hype:DNB,calm:LOFI,learning:JAZZ,funny:[...UP,...LOFI],news:LOFI,night:SLEEP};
+const SEG_MUSIC={morning:[...UP,...LOFI],midday:[...JAZZ,...LOFI],evening:[...LOFI,...UP,...JAZZ],night:SLEEP};
 let focus=null;
-const MOOD_MUSIC_NAME={hype:'Drum & bass',calm:'Lo-fi',learning:'Jazz lo-fi',funny:'Lo-fi',news:'Lo-fi',night:'Sleepy lo-fi'};
-let musicList=LOFI;
-function wantMusic(){if(focus)return MOOD_MUSIC.night;if(set.mood&&set.mood!=='auto'&&MOOD_MUSIC[set.mood])return MOOD_MUSIC[set.mood];const d=vid(set.bed);if(segKey()==='night'&&d===LOFI[0])return MOOD_MUSIC.night;return [d||LOFI[0],...LOFI.filter(x=>x!==d)]}
-function syncMusic(){const want=wantMusic();if(want[0]===musicList[0])return;musicList=want;bedTry=0;if(bed&&bed.loadVideoById){bed.loadVideoById(want[0]);if(started&&!paused)startMusic()}}
+const MOOD_MUSIC_NAME={hype:'Drum & bass',calm:'Lo-fi',learning:'Jazz lo-fi',funny:'Upbeat chill',news:'Lo-fi',night:'Sleepy lo-fi'};
+let musicList=LOFI,musicSkip=0;
+let musicLog=load('fy.musicLog',{});
+/* Same order all day (so it doesn't jump around), new order every day */
+function dayShuffle(a,salt){a=[...new Set(a)];let h=2166136261;for(const ch of dk()+salt)h=Math.imul(h^ch.charCodeAt(0),16777619);const r=()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return (h>>>0)/4294967296};
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ const old=x=>{const t=musicLog[x];return t&&t!==dk()&&t>=dk(-2)};return [...a.filter(x=>!old(x)),...a.filter(old)]}
+function wantMusic(){let pool,salt;if(focus){pool=[...JAZZ,...SLEEP];salt='focus'}else if(set.mood&&set.mood!=='auto'&&MOOD_MUSIC[set.mood]){pool=MOOD_MUSIC[set.mood];salt=set.mood}else{const k=segKey();pool=[...SEG_MUSIC[k]];salt=k;const d=vid(set.bed);if(d&&d!==vid(DEFAULT_BED)&&k!=='night')pool.unshift(d)}
+ const L=dayShuffle(pool,salt);const n=musicSkip%L.length;return [...L.slice(n),...L.slice(0,n)]}
+function nowMusic(){return M[musicList[0]]||'Music'}
+function syncMusic(force){const want=wantMusic();if(!force&&want[0]===musicList[0])return;musicList=want;bedTry=0;musicLog[want[0]]=dk();for(const k in musicLog)if(musicLog[k]<dk(-7))delete musicLog[k];save('fy.musicLog',musicLog);if(bed&&bed.loadVideoById){bed.loadVideoById(want[0]);if(started&&!paused)startMusic()}}
+function nextMusic(){musicSkip++;syncMusic(true);toast('♪ '+nowMusic())}
 /* YouTube channels whose newest uploads join the clip pool every day */
 const CHANNELS=[
  ['UCAPByrKU5-R1emswVlyH_-g','Motiversity',['hype']],['UCR54lF_dD3f-8srmRqnTwgQ','MotivationHub',['hype']],
@@ -368,7 +409,8 @@ const CHANNELS=[
  ['UChxQC64ox3svsNl5ZuC_1_Q','1 Minute Motivation',['hype']],['UCsXVk37bltHxD1rDPwtNM8Q','Kurzgesagt',['learning','calm']],
  ['UCAuUUnT6oDeKwE6v1NGQxug','TED',['learning']],['UCRijo3ddMTht_IHyNSNXpNQ','Dude Perfect',['funny']]
 ];
-const DEFAULT_SET={bed:'https://www.youtube.com/watch?v=rFZHOHl-L8A',bedVol:45,voice:'',elVoice:'nPczCjzI2devNBz1zQrb',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml\nhttps://www.fox17online.com/news/local-news/grand-rapids.rss\nhttps://www.wzzm13.com/feeds/syndication/rss/news\nhttps://www.bridgemi.com/rss.xml\nhttps://www.wlns.com/news/michigan/feed/',count:''};
+const DEFAULT_BED='https://www.youtube.com/watch?v=rFZHOHl-L8A';
+const DEFAULT_SET={bed:DEFAULT_BED,bedVol:45,voice:'',elVoice:'nPczCjzI2devNBz1zQrb',rate:0.95,mood:'auto',city:'',feeds:'https://feeds.npr.org/1001/rss.xml\nhttps://feeds.bbci.co.uk/news/world/rss.xml\nhttps://www.fox17online.com/news/local-news/grand-rapids.rss\nhttps://www.wzzm13.com/feeds/syndication/rss/news\nhttps://www.bridgemi.com/rss.xml\nhttps://www.wlns.com/news/michigan/feed/',count:''};
 let clips=load('fy.clips',null);if(!Array.isArray(clips)){clips=SEED.map((c,i)=>({...c,key:'s'+i,liked:false,plays:0}))}
 if(!load('fy.seed2',false)){const have=new Set(clips.map(c=>c.id));SEED2.forEach((c,i)=>{if(!have.has(c.id))clips.push({...c,key:'m'+i,liked:false,plays:0})});save('fy.seed2',true)}save('fy.clips',clips);
 let set={...DEFAULT_SET,...load('fy.settings',{})};if(/jfKfPfyJRdk/.test(set.bed)){set.bed=DEFAULT_SET.bed;save('fy.settings',set)} /* old Lofi Girl stream ended */delete set.brief;if(typeof set.feeds!=='string')set.feeds=DEFAULT_SET.feeds;
@@ -393,7 +435,9 @@ const dayName=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{weekday:'
 const lf=t=>{t=String(t||'').trim().replace(/[.!]+$/,'');return /^[A-Z][a-z]/.test(t)&&!/^(I|I'm|I've|I'll)\b/.test(t)?t[0].toLowerCase()+t.slice(1):t};
 let plans=load('fy.plans',{}),goals=load('fy.goals',[]),goalHist=load('fy.goalHist',{}),xp=load('fy.xp',[]),focusLog=load('fy.focusLog',{});
 const winsOf=c=>c?(Array.isArray(c.wins)?c.wins:c.win?[c.win]:[]).filter(Boolean):[];
-function todayPlan(){const k=dk();if(!plans[k]){const y=checkins[dk(-1)];if(y&&y.one){plans[k]=[{t:y.one,done:false,carried:0}];save('fy.plans',plans)}}return plans[k]||[]}
+function todayPlan(){return plans[dk()]||[]}
+let mids=load('fy.mid',{});const midDone=()=>!!mids[dk()];
+const goalsDue=()=>myGoals().length&&(load('fy.goalReview','')||'')<dk(-7);
 const pending=()=>todayPlan().filter(x=>!x.done);
 const checkedIn=()=>!!checkins[dk()];
 const one=()=>{if(checkedIn())return '';const p=pending();return p.length?p[0].t:''};
@@ -557,11 +601,11 @@ let cardHead=null,cardBusy=false,current=null,nextAt=0,nextCard=0;
 async function showCard(eye,big,by,ms,speak,o={}){
  if(cardBusy||mode==='clip')return;cardBusy=true;
  $('cEye').textContent=eye;$('cBig').textContent=big;$('cBig').classList.toggle('list',!!o.list);$('cBig').classList.toggle('med',!o.list&&big.length>90);$('cBy').textContent=by||'';
- cardHead=o.head!=null?o.head:o.brief?'brief':null;$('card').classList.toggle('tap',cardHead!=null);$('cHint').classList.toggle('hide',cardHead==null);$('cHint').textContent=cardHead==='brief'?'Tap for your full briefing':cardHead==='day'?'Tap for My day':cardHead==='ci'?'Tap to check in':'Tap to read the story';
+ cardHead=o.head!=null?o.head:o.brief?'brief':null;$('card').classList.toggle('tap',cardHead!=null);$('cHint').classList.toggle('hide',cardHead==null);$('cHint').textContent=cardHead==='brief'?'Tap for your full briefing':cardHead==='day'?'Tap for My day':cardHead==='ci'?'Tap to check in':cardHead==='mid'?'Tap for the midday check-in':cardHead==='plan'?'Tap to set today\'s goals':'Tap to read the story';
  $('card').classList.add('on');$('l3').classList.remove('on');
  const t0=Date.now();if(speak)await say(speak);
  await sleep(Math.max(0,ms-(Date.now()-t0)));$('card').classList.remove('on','tap');cardHead=null;cardBusy=false;setTimeout(()=>{if(mode==='bed'&&!cardBusy)lower()},900)}
-function lower(k,t,s){const p=plan();$('l3k').textContent=k||p.name;$('l3t').textContent=t||'Music all day';$('l3s').textContent=s||nextLine();$('l3').classList.add('on')}
+function lower(k,t,s){const p=plan();$('l3k').textContent=k||p.name;$('l3t').textContent=t||'♪ '+nowMusic();$('l3s').textContent=s||nextLine();$('l3').classList.add('on')}
 function nextLine(){const p=plan();const m=Math.max(1,Math.round((nextAt-Date.now())/60000));return 'Next clip in about '+m+' min'}
 
 /* The roll between clips */
@@ -592,7 +636,7 @@ let heads=[],wx=null,crawlX=0,crawlW=0;
 function buildMe(wrap){
  const parts=[new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})];
  if(brief&&brief.focus)parts.push('Focus: '+brief.focus);
- {const tp=todayPlan();if(tp.length&&!checkedIn())parts.push('Top three: '+tp.map(x=>(x.done?'✓ ':'')+x.t).join(' / '));const tm=plans[dk(1)];if(checkedIn()&&tm&&tm.length)parts.push('Tomorrow: '+tm.map(x=>x.t).join(' / '));
+ {const tp=todayPlan();if(tp.length&&!checkedIn())parts.push('Top three: '+tp.map(x=>(x.done?'✓ ':'')+x.t).join(' / '));else if(!tp.length&&!checkedIn())parts.push("Today's goals: not set yet. Tap My day");const tm=plans[dk(1)];if(checkedIn()&&tm&&tm.length)parts.push('Tomorrow: '+tm.map(x=>x.t).join(' / '));
  myGoals().forEach(g=>parts.push('Goal: '+g.t+(g.pct?' ('+g.pct+'%)':'')));parts.push('Streak '+streak()+' · '+pts()+' pts · '+level());if(focus)parts.push('Focus block on')}
  upcoming().slice(0,6).forEach(e=>parts.push(e.when+': '+e.title+(e.where?' ('+e.where+')':'')));
  if(brief){if(brief.mail&&brief.mail.length)brief.mail.slice(0,5).forEach(m=>parts.push('Inbox: '+m.from+', '+m.subject));else parts.push('Inbox: nothing needs you right now')}
@@ -601,7 +645,7 @@ function buildMe(wrap){
  const cd=countdown();if(cd)parts.push(cd);
  $('meRun').innerHTML=parts.map(esc).join('<b>•</b>')+'<b>•</b>';meW=$('meRun').scrollWidth;if(wrap||!meStarted){meX=$('meRun').parentElement.clientWidth;meStarted=true}}
 let meX=0,meW=0,meStarted=false;
-function buildCrawl(wrap){buildMe(false);
+function buildCrawl(wrap){renderTodo();buildMe(false);
  const parts=[];
  heads.slice(0,10).forEach((h,i)=>parts.push({t:h.t,h:i}));
  QUOTES.slice().sort(()=>Math.random()-.5).slice(0,3).forEach(q=>parts.push('"'+q[0]+'" '+q[1]));
@@ -621,7 +665,7 @@ function learn(c,d){if(c.src)taste.src[c.src]=clampN((taste.src[c.src]||0)+d,-4,
 function tasteW(c){let x=Math.pow(1.6,taste.src[c.src]||0);let ws=0;words(c.title).forEach(w=>ws+=taste.words[w]||0);return x*Math.pow(1.25,clampN(ws,-6,6))}
 async function getFeedClips(){const last=+localStorage.getItem('fy.feedAt')||0;if(Date.now()-last<6*3600e3&&feedClips.length)return;const out=[];
  for(const [cid,name,moods] of CHANNELS){try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://www.youtube.com/feeds/videos.xml?channel_id='+cid));const j=await r.json();
-  (j.items||[]).slice(0,6).forEach(i=>{const id=vid(i.link||i.guid||'');if(id)out.push({key:'f'+id,id,title:String(i.title||name).slice(0,90),moods,src:name,feed:true,pub:i.pubDate||'',maxSec:240,plays:0,liked:false})})}catch(e){}}
+  (j.items||[]).slice(0,15).forEach(i=>{const id=vid(i.link||i.guid||'');if(id)out.push({key:'f'+id,id,title:String(i.title||name).slice(0,90),moods,src:name,feed:true,pub:i.pubDate||'',maxSec:240,plays:0,liked:false})})}catch(e){}}
  if(out.length){const old=new Map(feedClips.map(c=>[c.id,c]));feedClips=out.map(c=>old.has(c.id)?{...c,plays:old.get(c.id).plays||0,lastAt:old.get(c.id).lastAt,liked:!!old.get(c.id).liked}:c);save('fy.feedClips',feedClips);localStorage.setItem('fy.feedAt',Date.now())}}
 async function getHeads(){const feeds=String(set.feeds||'').split(/\s+/).filter(u=>/^https:\/\//.test(u));const out=[];
  for(const f of feeds){try{const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));const j=await r.json();const src=(j.feed&&j.feed.title)||'News';(j.items||[]).slice(0,8).forEach(i=>i.title&&out.push({t:String(i.title).trim(),src:String(src),link:/^https?:\/\//.test(i.link||'')?String(i.link):'',desc:plain(i.description||i.content||'').slice(0,700),date:i.pubDate||''}))}catch(e){}}
@@ -655,14 +699,15 @@ function voiceHold(on){
  applyBed()}
 function initPlayers(){
  musicList=wantMusic();bed=new YT.Player('bed',{videoId:musicList[0],playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,disablekb:1,iv_load_policy:3,origin:location.origin},
-  events:{onReady:e=>{e.target.setVolume(set.bedVol);if(started){e.target.unMute();e.target.playVideo();applyBed()}},onStateChange:e=>{if(e.data===0)e.target.playVideo();if(e.data===1){$('musicTap').classList.add('hide');if(document.body.classList.contains('tapVideo')){try{e.target.unMute()}catch(x){}document.body.classList.remove('tapVideo');$('tapHint').classList.add('hide')}}},
-   onError:ev=>{musicErr='YouTube error '+ev.data+({2:' (bad video id)',5:' (player problem)',100:' (video gone)',101:' (owner blocks embedding)',150:' (owner blocks embedding)'}[ev.data]||'');bedTry++;const L=[...musicList,...LOFI.filter(x=>!musicList.includes(x))];if(bedTry<L.length){toast('That music stream is down, switching');bed.loadVideoById(L[bedTry])}}}});
+  events:{onReady:e=>{e.target.setVolume(set.bedVol);if(started){e.target.unMute();e.target.playVideo();applyBed()}},onStateChange:e=>{if(e.data===0){if(musicList.length>1){musicSkip++;syncMusic(true)}else e.target.playVideo()}if(e.data===1){$('musicTap').classList.add('hide');if(document.body.classList.contains('tapVideo')){try{e.target.unMute()}catch(x){}document.body.classList.remove('tapVideo');$('tapHint').classList.add('hide')}}},
+   onError:ev=>{musicErr='YouTube error '+ev.data+({2:' (bad video id)',5:' (player problem)',100:' (video gone)',101:' (owner blocks embedding)',150:' (owner blocks embedding)'}[ev.data]||'');bedTry++;const L=[...musicList,...LOFI.filter(x=>!musicList.includes(x))];if(bedTry<L.length){toast('That music stream is down, switching');bed.loadVideoById(L[bedTry]);musicLog[L[bedTry-1]]=dk(-3);save('fy.musicLog',musicLog)}}}});
  clip=new YT.Player('clip',{playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin},
   events:{onStateChange:e=>{if(e.data===1&&voiceOn&&mode==='clip')holdClip();if(e.data===0&&mode==='clip')endClip()},onError:()=>{if(mode==='clip'){toast('That clip can\'t play here, skipping');endClip()}}}});
 }
 window.__ytInit=()=>{if(!bed)initPlayers()};
 function pickClip(moods){let pool=[...clips,...feedClips].filter(c=>!taste.blocked[c.id]&&c.moods.some(m=>moods.includes(m)));if(!pool.length)return null;
- const fresh=pool.filter(c=>!history.slice(-6).includes(c.key));if(fresh.length)pool=fresh;
+ const fresh=pool.filter(c=>!history.slice(-15).includes(c.key));if(fresh.length)pool=fresh;
+ const now0=Date.now(),unseen=pool.filter(c=>!c.lastAt||now0-c.lastAt>3*864e5);if(unseen.length>=4)pool=unseen;
  const now=Date.now();const w=pool.map(c=>{let x=(c.liked?3:1)*tasteW(c);if(c.feed&&c.pub&&now-new Date(c.pub.replace(' ','T')+'Z')<4*864e5)x*=2.5;if(!c.plays)x*=1.8;if(c.lastAt&&now-c.lastAt<20*3600e3)x*=.15;return x}),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[0]}
 async function nextClip(){if(paused||mode!=='bed'||cardBusy||focus)return;const p=plan();const c=pickClip(p.moods);if(!c||!clip){schedule();return}
  mode='busy';$('l3').classList.remove('on');
@@ -687,12 +732,41 @@ function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString([
  if(ready&&k==='morning'&&localStorage.getItem('fy.mornDay')!==dk()){morningShow();return}
  if(ready&&brief&&brief.date===today()&&k!=='night'&&localStorage.getItem('fy.briefEd')!==edKey()&&Date.now()>startedAt+15000){playBrief();return}
  if(ready&&d.getDay()===0&&d.getHours()>=18&&d.getHours()<23&&localStorage.getItem('fy.recapWk')!==dk()){playRecap();return}
- const hh=d.getHours();if(ready&&(hh>=20||hh<4)&&!checkedIn()&&Date.now()>nudgeAt){nudgeAt=Date.now()+40*60e3;const first=localStorage.getItem('fy.nudged')!==dk();localStorage.setItem('fy.nudged',dk());
-  showCard('Evening check-in','Two minutes. Log your wins and set tomorrow\'s top three.','Tap to check in',12000,first?"Hey. It's me. Two minutes before the day ends: tell me what you won today and what tomorrow's top three are. Tap the screen.":'',{head:'ci'});return}
+ if(d.getSeconds()%10===0)renderTodo();
+ if(ready&&Date.now()>nudgeAt){const n=dueNudge();if(n){nudgeAt=Date.now()+n.every*60e3;const nk='fy.nudged.'+n.k,cnt=(load(nk,{})[dk()]||0);save(nk,{[dk()]:cnt+1});
+  showCard(n.eye,n.big,n.by,12000,cnt%2===0?n.say:'',{head:n.head});return}}
  if(paused||showing)return;
  if(mode==='bed'&&!cardBusy&&Date.now()>=nextAt)nextClip();
  else if(mode==='bed'&&!cardBusy&&Date.now()>=nextCard){const p=plan();nextCard=Date.now()+between(p.card[0],p.card[1])*1000+14000;rollItem()}
  else if(d.getSeconds()===0&&mode==='bed'&&!cardBusy)lower()}
+
+/* What Future You needs from you right now: shown as a glowing button at the top, and as spoken nudges */
+function dueNudge(){const h=new Date().getHours(),tp=todayPlan();if(focus)return null;
+ if(!tp.length&&!checkedIn()&&h>=5&&h<17&&(h>=8||localStorage.getItem('fy.mornDay')===dk()))return{k:'plan',every:25,eye:'Future You needs this',big:"Set today's three goals",by:'Tap to set them. Takes one minute.',head:'plan',say:rand(["It's me. You haven't told me today's top three. Tap the screen and set them. One minute.","No goals set yet today. Tap the screen and give me your top three. Then we go.","What are we doing today? Tap the screen and set your three goals."])};
+ if(tp.length&&!midDone()&&!checkedIn()&&h>=12&&h<17)return{k:'mid',every:45,eye:'Midday check-in',big:"Halfway. How's the day going?",by:tp.filter(x=>x.done).length+' of '+tp.length+' done so far. Tap to check in.',head:'mid',say:"Halfway point. Tap the screen, tick off what's done, and tell me how it's going."};
+ if((h>=18||h<4)&&!checkedIn())return{k:'ci',every:40,eye:'Evening check-in',big:"Two minutes. Log your wins and set tomorrow's top three.",by:'Tap to check in',head:'ci',say:"Hey. It's me. Two minutes before the day ends: tell me what you won today and what tomorrow's top three are. Tap the screen."};
+ return null}
+let curDay='';
+function renderTodo(){if(dk()!==curDay){const first=!curDay;curDay=dk();if(!first){musicSkip=0;syncMusic();buildCrawl()}}
+ const el=$('todo');const h=new Date().getHours(),tp=todayPlan();let t='',fn=null;
+ if(started&&!focus){if(!tp.length&&!checkedIn()&&h>=5&&h<17){t="🎯 Set today's goals";fn=openPlan}
+  else if(tp.length&&!midDone()&&!checkedIn()&&h>=11&&h<17){t='☀ Midday check-in';fn=openMid}
+  else if((h>=17||h<4)&&!checkedIn()){t='🌙 Evening check-in';fn=openCheckin}
+  else if(goalsDue()&&h>=5&&h<17){t='Still your big goals?';fn=openDay}}
+ el.textContent=t;el.onclick=fn?e=>{e.stopPropagation();unlockAudio();fn()}:null;el.classList.toggle('hide',!t)}
+function openPlan(){openDay();$('topForm').classList.remove('hide');setTimeout(()=>$('tp0').focus(),150)}
+function openMid(){hideCtl();const tp=todayPlan();if(!tp.length){openPlan();return}
+ $('midTop').innerHTML=tp.map((x,i)=>'<label class="'+(x.done?'done':'')+'"><input type="checkbox" data-i="'+i+'"'+(x.done?' checked':'')+'><span>'+esc(x.t)+'</span></label>').join('');$('midNote').value=(mids[dk()]||{}).note||'';$('midDlg').showModal()}
+$('midClose').onclick=()=>$('midDlg').close();
+$('midTop').onchange=e=>{const i=+e.target.dataset.i;setDone(i,e.target.checked);e.target.closest('label').classList.toggle('done',e.target.checked)};
+$('midHow').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const st=b.dataset.s,note=$('midNote').value.trim();
+ mids[dk()]={s:st,note,at:new Date().toISOString()};for(const k in mids)if(k<dk(-30))delete mids[k];save('fy.mid',mids);
+ const got=award('mid:'+dk(),10,'Midday check-in',true);$('midDlg').close();renderTodo();buildCrawl();toast(got?'+10 · Midday check-in':'Updated');
+ const pd=pending(),nx=pd[0]?lf(pd[0].t):'';
+ const L=st==='track'?["On track. That's the man you want to be. Same energy this afternoon."+(nx?" Next up: "+nx+".":"")]:
+  st==='behind'?["Behind is fine. It's only noon. "+(nx?"Pick "+nx+" and give it the next 25 minutes. ":"Pick the one that matters most and give it 25 minutes. ")+"Tap Focus 25 if you want me to keep time."]:
+  ["Stuck happens. Shrink it. What's the smallest next step? Do only that."+(nx?" For "+nx+", just start the first five minutes.":"")];
+ if(note)L.push("And "+lf(note)+"? We'll go around it.");unlockAudio();say(L.join(' '))};
 
 /* Headlines you can tap */
 function openNews(i){if(!heads.length){toast('Headlines are still loading');return}
@@ -709,7 +783,7 @@ $('newsClose').onclick=()=>$('news').close();
 $('newsBtn').onclick=()=>{hideCtl();openNews(null)};
 $('meBar').onclick=()=>{if(brief)openBrief();else toast(bkey?'Briefing is still loading':'Your briefing is locked on this device')};
 document.querySelector('#newsBar .track').onclick=e=>{const sp=e.target.closest('[data-h]');openNews(sp?+sp.dataset.h:null)};
-$('card').onclick=()=>{if(cardHead==='brief')openBrief();else if(cardHead==='day')openDay();else if(cardHead==='ci')openCheckin();else if(cardHead!=null)openNews(cardHead)};
+$('card').onclick=()=>{if(cardHead==='brief')openBrief();else if(cardHead==='day')openDay();else if(cardHead==='ci')openCheckin();else if(cardHead==='mid')openMid();else if(cardHead==='plan')openPlan();else if(cardHead!=null)openNews(cardHead)};
 
 /* Private briefing: the file in the repo is locked (AES-256). The key lives only on Peter's devices. */
 const fromB64=s=>Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -761,9 +835,11 @@ function openCheckin(){const c=checkins[dk()]||{},w=winsOf(c),tp=todayPlan();
  [0,1,2].forEach(i=>$('ciW'+i).value=w[i]||'');$('ciBlock').value=c.block||'';
  const gs=myGoals();$('ciGoalsWrap').classList.toggle('hide',!gs.length);
  $('ciGoals').innerHTML=goals.map((g,i)=>g&&g.t?'<div class="field"><label for="cg'+i+'">'+esc(g.t)+': <b id="cgv'+i+'">'+(+g.pct||0)+'%</b></label><input type="range" id="cg'+i+'" data-g="'+i+'" min="0" max="100" step="5" value="'+(+g.pct||0)+'" style="padding:0;accent-color:var(--acc)"></div>':'').join('');
- const tm=plans[dk(1)]||tp.filter(x=>!x.done);[0,1,2].forEach(i=>$('ciT'+i).value=tm[i]?tm[i].t:'');
+ const tm=plans[dk(1)]||[];[0,1,2].forEach(i=>$('ciT'+i).value=tm[i]?tm[i].t:'');
+ const left=tp.filter(x=>!x.done);$('ciCarry').innerHTML=left.length?'Not done today. Tap one to carry it to tomorrow: '+left.map(x=>'<button type="button" data-t="'+esc(x.t)+'">'+esc(x.t)+'</button>').join(''):'';
  hideCtl();$('ci').showModal()}
 $('checkBtn').onclick=openCheckin;
+$('ciCarry').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;const f=[0,1,2].map(i=>$('ciT'+i)).find(x=>!x.value.trim());if(f){f.value=b.dataset.t;b.remove()}else toast('All three are filled')};
 $('ciClose').onclick=()=>$('ci').close();
 $('ciDid').onchange=e=>{const i=+e.target.dataset.i;setDone(i,e.target.checked);e.target.closest('label').classList.toggle('done',e.target.checked);$('streak').textContent=statLine()};
 $('ciGoals').oninput=e=>{const i=e.target.dataset.g;if(i!=null)$('cgv'+i).textContent=e.target.value+'%'};
@@ -789,8 +865,8 @@ $('ciForm').onsubmit=e=>{e.preventDefault();const k=dk(),tp=todayPlan();
 function openDay(){hideCtl();renderDay();$('dayDlg').showModal()}
 function renderDay(){const tp=todayPlan();
  $('dayStats').textContent=statLine();
- $('dayTop').innerHTML=tp.length?tp.map((x,i)=>'<label class="'+(x.done?'done':'')+'"><input type="checkbox" data-i="'+i+'"'+(x.done?' checked':'')+'><span>'+esc(x.t)+'</span>'+(x.carried?'<small>pushed '+x.carried+'x</small>':'')+'</label>').join(''):'<p style="margin:0">No top three yet. Set them below, or at tonight\'s check-in for tomorrow.</p>';
- $('topForm').classList.toggle('hide',!!tp.length);[0,1,2].forEach(i=>$('tp'+i).value=tp[i]?tp[i].t:'');
+ $('dayTop').innerHTML=tp.length?tp.map((x,i)=>'<label class="'+(x.done?'done':'')+'"><input type="checkbox" data-i="'+i+'"'+(x.done?' checked':'')+'><span>'+esc(x.t)+'</span>'+(x.carried?'<small>pushed '+x.carried+'x</small>':'')+'</label>').join(''):'<p style="margin:0;color:var(--acc2)">Fresh day. Set today\'s top three goals below.</p>';
+ $('topForm').classList.toggle('hide',!!tp.length);$('goalReview').classList.toggle('hide',!goalsDue());$('midRow').classList.toggle('hide',!(tp.length&&!midDone()&&segKey()==='midday'));[0,1,2].forEach(i=>$('tp'+i).value=tp[i]?tp[i].t:'');
  const gs=myGoals();$('dayGoals').innerHTML=gs.length?gs.map(g=>'<div class="goal"><div class="gt">'+esc(g.t)+' · '+(+g.pct||0)+'%</div>'+(g.why?'<div class="gw">'+esc(g.why)+'</div>':'')+'<div class="bar"><i style="width:'+(+g.pct||0)+'%"></i></div></div>').join(''):'<p style="margin:0">No goals yet. Tap Edit goals and set your three big ones. Every show ties back to them.</p>';
  $('goalForm').classList.toggle('hide',!!gs.length);[0,1,2].forEach(i=>{$('g'+i).value=goals[i]&&goals[i].t||'';$('gw'+i).value=goals[i]&&goals[i].why||''});
  const mem=[];for(let o=-1;o>=-7;o--){const k=dk(o),c=checkins[k],p=plans[k];if(!c&&!p)continue;const bits=[];const w=winsOf(c);if(w.length)bits.push('Won: '+w.join(', '));if(p&&p.length)bits.push('Did '+p.filter(x=>x.done).length+' of '+p.length);if(c&&c.block)bits.push('In the way: '+c.block);const f=focusLog[k];if(f)bits.push(f.n+' focus '+(f.n>1?'blocks':'block'));mem.push('<p><b>'+esc(o===-1?'Yesterday':dayName(k))+'</b> · '+esc(bits.join('. ')||'Checked in')+'</p>')}
@@ -798,9 +874,11 @@ function renderDay(){const tp=todayPlan();
 $('dayBtn').onclick=openDay;$('xpChip').onclick=e=>{e.stopPropagation();openDay()};$('dayClose').onclick=()=>$('dayDlg').close();
 $('dayTop').onchange=e=>{const i=+e.target.dataset.i;setDone(i,e.target.checked);if(e.target.checked){const x=todayPlan()[i];toast('+10 · '+x.t);if(started&&!paused&&!focus)say(pending().length?rand(["That's one down. Keep going.","Done. That's the guy I remember.","Checked off. Next."]):"All three done. That's who you are now. Take the win.")}renderDay()};
 $('editTop').onclick=()=>$('topForm').classList.toggle('hide');
-$('topForm').onsubmit=e=>{e.preventDefault();const old=todayPlan();plans[dk()]=[0,1,2].map(i=>$('tp'+i).value.trim()).filter(Boolean).map(t=>{const o=old.find(x=>x.t===t);return o||{t,done:false,carried:0}});save('fy.plans',plans);buildCrawl();renderDay();toast("Today's three saved")};
+$('topForm').onsubmit=e=>{e.preventDefault();const old=todayPlan();plans[dk()]=[0,1,2].map(i=>$('tp'+i).value.trim()).filter(Boolean).map(t=>{const o=old.find(x=>x.t===t);return o||{t,done:false,carried:0}});save('fy.plans',plans);buildCrawl();renderDay();renderTodo();if(plans[dk()].length){award('plan:'+dk(),10,'Set today\'s goals',true);toast("Today's three saved. +10");if(started&&!paused&&!focus)say("Locked in. "+plans[dk()].map((x,i)=>['One','Two','Three'][i]+': '+x.t+'.').join(' ')+" Now go get the first one.")}else toast('Cleared')};
 $('editGoals').onclick=()=>$('goalForm').classList.toggle('hide');
-$('goalForm').onsubmit=e=>{e.preventDefault();goals=[0,1,2].map(i=>{const t=$('g'+i).value.trim();const o=goals[i]||{};return t?{t,why:$('gw'+i).value.trim(),pct:o.t===t?+o.pct||0:+o.pct||0}:null});save('fy.goals',goals);goalHist[dk()]=goals.map(g=>g?+g.pct||0:0);save('fy.goalHist',goalHist);buildCrawl();renderDay();toast('Goals saved')};
+$('keepGoals').onclick=()=>{save('fy.goalReview',dk());renderDay();buildCrawl();toast('Locked in. Same goals, new week.')};$('changeGoals').onclick=()=>{$('goalForm').classList.remove('hide');$('g0').focus()};
+$('midOpen').onclick=()=>{$('dayDlg').close();openMid()};
+$('goalForm').onsubmit=e=>{e.preventDefault();goals=[0,1,2].map(i=>{const t=$('g'+i).value.trim();const o=goals[i]||{};return t?{t,why:$('gw'+i).value.trim(),pct:o.t===t?+o.pct||0:+o.pct||0}:null});save('fy.goals',goals);save('fy.goalReview',dk());goalHist[dk()]=goals.map(g=>g?+g.pct||0:0);save('fy.goalHist',goalHist);buildCrawl();renderDay();toast('Goals saved')};
 $('dayCheck').onclick=()=>{$('dayDlg').close();openCheckin()};
 $('dayRecap').onclick=()=>{$('dayDlg').close();unlockAudio();if(!started){toast('Tune in first');return}playRecap()};
 $('dayFocus').onclick=()=>{$('dayDlg').close();openFocus()};
@@ -835,14 +913,15 @@ $('fdAgain').onclick=()=>{$('fdDlg').close();const f=lastFocus||{};startFocus(f.
 $('fdBreak').onclick=()=>{$('fdDlg').close();if(mode==='bed'&&!focus)nextAt=Date.now()+3000};
 
 /* The morning show: Future You opens with last night's check-in, the top three and the goals */
-async function morningShow(){if(showing)return;showing=true;localStorage.setItem('fy.mornDay',dk());award('show:'+dk(),5,'Showed up',true);
+async function morningShow(){if(showing)return;showing=true;nudgeAt=Date.now()+12*60e3;localStorage.setItem('fy.mornDay',dk());award('show:'+dk(),5,'Showed up',true);
  try{const y=checkins[dk(-1)],tp=todayPlan(),gs=myGoals(),w=winsOf(y),st=streak();
   let sp=fill(rand(OPEN));if(w.length)sp+=' Last night you told me: "'+w[0]+'". Remember that feeling.';if(y&&y.block)sp+=' You said '+lf(y.block)+' got in the way. Not today.';
   await showCard('Good morning',"It's me, the man you want to be.",new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),9000,sp);
   if(tp.length){const c=tp.filter(x=>x.carried).sort((a,b)=>b.carried-a.carried)[0];
    await showCard("Today's top three",tp.map((x,i)=>(i+1)+'. '+x.t).join('\n'),'You set these last night',12000,"Here's what you said you'd do today. "+tp.map((x,i)=>['One','Two','Three'][i]+': '+x.t+'.').join(' ')+(c?' And '+lf(c.t)+' has been pushed '+c.carried+(c.carried>1?' times':' time')+'. It goes first.':''),{list:true,head:'day'})}
-  else await showCard('No plan yet',"Set today's top three",'Tap for My day',10000,"You didn't give me a top three last night. Tap My day and set it before nine.",{head:'day'});
-  if(gs.length)await showCard('Your three big goals',gs.map(g=>g.t+(g.pct?' · '+g.pct+'%':'')).join('\n'),'',10000,'Everything today ties back to '+gs.map(g=>g.t).join(', and ')+'.',{list:true,head:'day'});
+  else await showCard('Fresh day',"Set today's three goals",'Tap the screen or the glowing button up top',11000,"Yesterday's done. New day, new three. Tap the screen and tell me today's top three goals. One minute.",{head:'plan'});
+  if(gs.length&&goalsDue())await showCard('New week','Still chasing these?',gs.map(g=>g.t).join(' · '),10000,'Quick one. Are these still your big goals? Tap the screen to keep them or change them.',{head:'day'});
+  else if(gs.length)await showCard('Your three big goals',gs.map(g=>g.t+(g.pct?' · '+g.pct+'%':'')).join('\n'),'',10000,'Everything today ties back to '+gs.map(g=>g.t).join(', and ')+'.',{list:true,head:'day'});
   if(st>0)await showCard('Streak','🔥 '+st+(st>1?' days':' day'),pts()+' points · Level: '+level(),7000,st>1?st+" days in a row. Don't break the chain.":'');
  }finally{showing=false;nextCard=Date.now()+30000;nextAt=Math.max(nextAt,Date.now()+60000)}}
 
